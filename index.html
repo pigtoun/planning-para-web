@@ -4518,7 +4518,28 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (parseSyncCode(hc).ok) setSyncCode(hc);
       history.replaceState(null, "", location.pathname + location.search);
     }
+    keepPhoneCodeInUrl();
     var mw = localStorage.getItem(MOBILE_KEY + "-who"); if (mw) state.mWho = mw;
+  } catch(e){}
+  // t\u00e9l\u00e9phone : le code reste dans l'adresse. Sur iPhone, l'ic\u00f4ne de l'\u00e9cran d'accueil a sa propre m\u00e9moire
+  // (s\u00e9par\u00e9e de Safari) et reprend l'adresse de la page : sans le code dedans, elle redemanderait le code.
+  function keepPhoneCodeInUrl(){
+    try {
+      var cur = syncCode || getSyncCode(), pc = parseSyncCode(cur);
+      if (!cur || !pc.ok || !(pc.ro || pc.dp)) return;
+      var want = "#code=" + encodeURIComponent(cur);
+      if (location.hash !== want) history.replaceState(null, "", location.pathname + location.search + want);
+    } catch(e){}
+  }
+  // ic\u00f4ne et nom propres pour l'\u00e9cran d'accueil (iPhone)
+  try {
+    var icoSrc = document.querySelector('link[rel="icon"]');
+    if (icoSrc && !document.querySelector('link[rel="apple-touch-icon"]')){
+      var at = document.createElement("link"); at.rel = "apple-touch-icon"; at.href = icoSrc.href; document.head.appendChild(at);
+    }
+    if (!document.querySelector('meta[name="apple-mobile-web-app-title"]')){
+      var mt = document.createElement("meta"); mt.name = "apple-mobile-web-app-title"; mt.content = "Planning"; document.head.appendChild(mt);
+    }
   } catch(e){}
   // lien #code= ouvert alors que la page \u00e9tait d\u00e9j\u00e0 affich\u00e9e (m\u00eame onglet) : on prend le nouveau code et on recharge
   window.addEventListener("hashchange", function(){
@@ -4527,6 +4548,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var hc2 = decodeURIComponent(hm2[1]);
       history.replaceState(null, "", location.pathname + location.search);
       if (parseSyncCode(hc2).ok && hc2 !== syncCode){ setSyncCode(hc2); location.reload(); }
+      else keepPhoneCodeInUrl();
     } catch(e){}
   });
   // téléphone : on se recale sur le mois en cours
