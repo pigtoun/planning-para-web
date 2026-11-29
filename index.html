@@ -3490,12 +3490,35 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var gen = document.createElement("button"); gen.className = "btn primary"; gen.textContent = "Générer le QR code";
       r2.appendChild(tokIn); r2.appendChild(gen); box.appendChild(r2);
       var r3 = el("label","modal-row"); r3.style.cursor = "pointer";
-      var dpCb = document.createElement("input"); dpCb.type = "checkbox"; dpCb.checked = !!saved.dp || mobileLinkIsDp();
+      var dpCb = document.createElement("input"); dpCb.type = "checkbox"; dpCb.checked = state.mobileLink ? mobileLinkIsDp() : !!saved.dp;
       var dpL = document.createElement("span");
       dpL.innerHTML = "<b>Autoriser les d\u00e9sid\u00e9ratas (D) et permissions (P) depuis le t\u00e9l\u00e9phone</b> \u2014 chacun sur sa ligne, P refus\u00e9es si verrouill\u00e9es. Utilise la cl\u00e9 d'\u00e9criture (pas besoin de la cl\u00e9 en lecture seule) : le QR code permet alors d'\u00e9crire dans le planning, gardez-le dans l'\u00e9quipe.";
       r3.appendChild(dpCb); r3.appendChild(dpL); box.appendChild(r3);
-      dpCb.onchange = function(){ tokIn.disabled = dpCb.checked; tokIn.placeholder = dpCb.checked ? "(cl\u00e9 d'\u00e9criture de la synchronisation utilis\u00e9e)" : "Cl\u00e9 GitHub en LECTURE SEULE (github_pat_\u2026)"; };
-      dpCb.onchange();
+      var modeLine = el("div","modal-sub"); modeLine.style.margin = "2px 0 8px 26px";
+      function showMode(){
+        modeLine.innerHTML = !state.mobileLink ? "Aucun QR code pour l'instant."
+          : (mobileLinkIsDp() ? "<b style='color:#2E7D4A'>\u2714 QR code actuel : D et P autoris\u00e9s depuis le t\u00e9l\u00e9phone.</b>" : "<b>QR code actuel : consultation seule.</b>");
+      }
+      box.appendChild(modeLine); showMode();
+      function applyTokField(){ tokIn.disabled = dpCb.checked; tokIn.placeholder = dpCb.checked ? "(cl\u00e9 d'\u00e9criture de la synchronisation utilis\u00e9e)" : "Cl\u00e9 GitHub en LECTURE SEULE (github_pat_\u2026)"; }
+      applyTokField();
+      dpCb.onchange = async function(){
+        applyTokField();
+        var sv = {}; try { sv = JSON.parse(localStorage.getItem(MOBILE_KEY) || "{}"); } catch(e){}
+        sv.dp = dpCb.checked; try { localStorage.setItem(MOBILE_KEY, JSON.stringify(sv)); } catch(e){}
+        var url = urlIn.value.trim();
+        if (!/^https:\/\//.test(url)) return;
+        // le QR code est mis \u00e0 jour tout de suite
+        if (dpCb.checked){
+          state.mobileLink = url.replace(/#.*$/, "") + "#code=" + encodeURIComponent(makeGithubCode(gp.token, gp.repo, gp.path, false, true));
+          save(); showMode(); showToast("\u2714 QR code mis \u00e0 jour : D et P autoris\u00e9s depuis le t\u00e9l\u00e9phone. Les gars doivent le rescanner.");
+        } else if ((sv.t || tokIn.value.trim()).length >= 20 && (sv.t || tokIn.value.trim()) !== gp.token){
+          state.mobileLink = url.replace(/#.*$/, "") + "#code=" + encodeURIComponent(makeGithubCode(sv.t || tokIn.value.trim(), gp.repo, gp.path, true));
+          save(); showMode(); showToast("QR code remis en consultation seule. Les gars doivent le rescanner.");
+        } else {
+          showMode(); showToast("Pour revenir en consultation seule : collez la cl\u00e9 en lecture seule puis cliquez sur \u00ab G\u00e9n\u00e9rer le QR code \u00bb.", true);
+        }
+      };
       var out = el("div",""); box.appendChild(out);
       function show(code, url){
         out.innerHTML = "";
