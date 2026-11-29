@@ -1619,17 +1619,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function pillHtml(){
     if (syncCode){
       if (syncMoved){
-        return '<span class="status-dot" style="background:var(--coral)"></span> synchronisation déménagée sur GitHub — demandez le nouveau code';
+        return '<span class="status-dot" style="background:var(--coral)"></span> nouveau code requis';
       }
       if (lastSyncOk === false){
-        return '<span class="status-dot" style="background:var(--coral)"></span> synchro en ligne indisponible (secours local actif)';
+        return '<span class="status-dot" style="background:var(--coral)"></span> hors ligne (secours local)';
       }
       if (isDirty){
-        return '<span class="status-dot" style="background:var(--amber)"></span> modifications en attente de synchronisation (envoi automatique sous 1 min)';
+        return '<span class="status-dot" style="background:var(--amber)"></span> envoi en attente\u2026';
       }
-      return '<span class="status-dot"></span> synchronisation en ligne à jour (tout PC/navigateur)';
+      return '<span class="status-dot"></span> en ligne \u00e0 jour';
     }
-    return '<span class="status-dot" style="background:var(--amber)"></span> sauvegarde locale — visible sur ce PC uniquement';
+    return '<span class="status-dot" style="background:var(--amber)"></span> local (ce PC seul)';
   }
   function updateStatusPill(){
     var pill = document.getElementById("storage-status-pill");
@@ -3185,24 +3185,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     box.appendChild(quorumRow);
 
     // ---- synchronisation en ligne (cr\u00e9ation, r\u00e9serv\u00e9e admin) ----
-    if (state.mobileLink){
-      sec("sync", "\ud83d\udcf1 Voir le planning sur son t\u00e9l\u00e9phone");
-      var qwrap = el("div","ro-qr");
-      var qbox = el("div","qr");
-      try { var qq = qrcode(0, "M"); qq.addData(state.mobileLink); qq.make(); qbox.innerHTML = qq.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
-      catch(e){ qbox.textContent = "QR code impossible"; }
-      qwrap.appendChild(qbox);
-      var qtxt = el("div","phone-steps");
-      qtxt.innerHTML = "<ol>"
-        + "<li><b>Ouvre l'appareil photo</b> de ton t\u00e9l\u00e9phone et vise ce QR code.</li>"
-        + "<li><b>Touche le lien</b> qui appara\u00eet : le planning s'ouvre.</li>"
-        + "<li>Dans le menu du navigateur (\u22ee ou \u2b06\ufe0f), choisis <b>\u00ab Ajouter \u00e0 l'\u00e9cran d'accueil \u00bb</b> : tu as maintenant l'ic\u00f4ne SIOP comme une appli.</li></ol>"
-        + "<p>Tu choisis ton nom en haut, tu vois ton mois en calendrier puis le d\u00e9tail jour par jour (gardes, r\u00e9serves, permissions, stages, annotations). "
-        + "C'est <b>en consultation seulement</b> : les modifications se font sur le PC. Le planning se met \u00e0 jour tout seul (bouton \u27f3 pour forcer).</p>"
-        + "<p class='muted'>Le QR code donne acc\u00e8s au planning : ne le partage pas en dehors de l'\u00e9quipe.</p>";
-      qwrap.appendChild(qtxt);
-      box.appendChild(qwrap);
-    }
     sec("sync", "Synchronisation en ligne");
     if (syncCode){
       var kindNow = parseSyncCode(syncCode).kind;
@@ -3285,7 +3267,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         gen.disabled = false; gen.textContent = "Générer le QR code";
       };
       if (state.mobileLink){
-        var note = el("div","modal-sub"); note.innerHTML = "\u2714 QR code en place (affich\u00e9 en haut de cet onglet, sur tous les PC). Pour le refaire avec une autre cl\u00e9 ou une autre adresse, remplissez \u00e0 nouveau et cliquez sur \u00ab G\u00e9n\u00e9rer le QR code \u00bb.";
+        var note = el("div","modal-sub"); note.innerHTML = "\u2714 QR code en place (visible par tous dans le bouton \u00ab Synchronisation en ligne \u00bb en haut, sur tous les PC). Pour le refaire avec une autre cl\u00e9 ou une autre adresse, remplissez \u00e0 nouveau et cliquez sur \u00ab G\u00e9n\u00e9rer le QR code \u00bb.";
         var rm = document.createElement("button"); rm.className = "btn"; rm.textContent = "Retirer le QR code"; rm.style.marginLeft = "8px";
         rm.onclick = function(){ if (confirm("Retirer le QR code de consultation ?\n(Les t\u00e9l\u00e9phones d\u00e9j\u00e0 install\u00e9s continuent de fonctionner tant que la cl\u00e9 n'est pas supprim\u00e9e sur GitHub.)")){ state.mobileLink = ""; save(); render(); } };
         note.appendChild(rm); out.appendChild(note);
@@ -3365,6 +3347,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return overlay;
   }
 
+  function buildPhoneQrBlock(){
+    var qwrap = el("div","ro-qr");
+    var qbox = el("div","qr");
+    try { var qq = qrcode(0, "M"); qq.addData(state.mobileLink); qq.make(); qbox.innerHTML = qq.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+    catch(e){ qbox.textContent = "QR code impossible"; }
+    qwrap.appendChild(qbox);
+    var qtxt = el("div","phone-steps");
+    qtxt.innerHTML = "<ol>"
+      + "<li><b>Ouvre l'appareil photo</b> de ton t\u00e9l\u00e9phone et vise ce QR code.</li>"
+      + "<li><b>Touche le lien</b> qui appara\u00eet : le planning s'ouvre.</li>"
+      + "<li>Dans le menu du navigateur (\u22ee ou \u2b06\ufe0f), choisis <b>\u00ab Ajouter \u00e0 l'\u00e9cran d'accueil \u00bb</b> : tu as maintenant l'ic\u00f4ne SIOP comme une appli.</li></ol>"
+      + "<p>Tu choisis ton nom en haut, tu vois ton mois en calendrier puis le d\u00e9tail jour par jour (gardes, r\u00e9serves, permissions, stages, annotations). "
+      + "C'est <b>en consultation seulement</b> : les modifications se font sur le PC. Le planning se met \u00e0 jour tout seul (bouton \u27f3 pour forcer).</p>"
+      + "<p class='muted'>Le QR code donne acc\u00e8s au planning : ne le partage pas en dehors de l'\u00e9quipe.</p>";
+    qwrap.appendChild(qtxt);
+    return qwrap;
+  }
+
   function buildSyncModal(){
     var overlay = el("div","modal-overlay");
     overlay.onclick = function(ev){ if (ev.target === overlay){ state.syncModalOpen = false; render(); } };
@@ -3384,6 +3384,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         ? ("\u26a0 Derni\u00e8re tentative en \u00e9chec : " + (lastSyncError || "raison inconnue") + ". Sauvegarde locale utilis\u00e9e en attendant.")
         : "Tout se synchronise automatiquement sur cet appareil (service : " + syncServiceName() + ").";
       modal.appendChild(statusLine);
+      if (state.mobileLink){
+        var phH = document.createElement("h3"); phH.textContent = "\ud83d\udcf1 Voir le planning sur son t\u00e9l\u00e9phone";
+        modal.appendChild(phH);
+        modal.appendChild(buildPhoneQrBlock());
+      }
       if (syncMoved){
         var mvH = document.createElement("h3"); mvH.textContent = "Nouveau code de synchronisation"; modal.appendChild(mvH);
         var mvD = el("div","modal-sub"); mvD.textContent = "La synchronisation de l'équipe a déménagé sur GitHub. Collez le nouveau code donné par l'administrateur : vos modifications pas encore envoyées sont conservées."; modal.appendChild(mvD);
