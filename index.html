@@ -311,6 +311,10 @@
   .m-status { font-size: 12px; color: var(--green); margin: 6px 2px 8px; }
   .m-status.bad { color: var(--coral); }
   .m-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; -webkit-overflow-scrolling: touch; }
+  .m-pick { position: relative; display: flex; align-items: center; gap: 10px; background: #FBE3C4; border: 2px solid #E08A2A; border-radius: 14px; padding: 0 14px; margin: 2px 0 10px; height: 52px; cursor: pointer; }
+  .m-pick-ico { font-size: 22px; flex: none; }
+  .m-pick-sel { flex: 1; min-width: 0; -webkit-appearance: none; appearance: none; background: transparent; border: none; outline: none; font: inherit; font-size: 19px; font-weight: 800; color: #7A4300; height: 100%; padding: 0 26px 0 0; cursor: pointer; }
+  .m-pick-arr { position: absolute; right: 16px; font-size: 20px; color: #7A4300; pointer-events: none; }
   .m-chip { flex: none; border: 1px solid var(--line-strong); background: var(--panel); border-radius: 18px; padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 700; color: var(--text); }
   .m-chip.on { background: #FBE3C4; border: 2px solid #E08A2A; color: #7A4300; }
   .m-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 10px; }
@@ -341,10 +345,13 @@
   .m-row.flash, table.m-grid tr.flash td { animation: mflash 1.2s ease; }
   @keyframes mflash { 0%,60% { background: #FBE3C4; } 100% { background: inherit; } }
   .m-scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
-  table.m-grid { border-collapse: collapse; width: 100%; font-size: 13px; }
+  table.m-grid { border-collapse: collapse; width: 100%; font-size: 13px; table-layout: fixed; }
+  table.m-grid th:first-child { width: 66px; }
+  table.m-grid th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.m-grid .m-badge { min-width: 0; width: 100%; max-width: 38px; padding: 0 2px; }
   table.m-grid th { position: sticky; top: 0; background: var(--panel-2); padding: 6px 4px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line-strong); }
   table.m-grid td { border-bottom: 1px solid var(--line); padding: 3px 4px; text-align: center; height: 32px; }
-  table.m-grid td.m-day { text-align: left; white-space: nowrap; color: var(--text); padding-left: 8px; }
+  table.m-grid td.m-day { text-align: left; white-space: normal; color: var(--text); padding-left: 8px; line-height: 1.15; }
   table.m-grid td.m-day i { display: block; font-size: 10px; color: #A33A26; font-style: normal; white-space: normal; }
   table.m-grid tr.we td { background: #F1F2F5; }
   table.m-grid tr.today td { background: #FFF3DD; }
@@ -3805,7 +3812,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var hd = el("div","m-head");
     var ico = document.querySelector('link[rel="icon"]');
     if (ico){ var lg = document.createElement("img"); lg.src = ico.href; lg.className = "m-logo"; hd.appendChild(lg); }
-    var tt = el("div","m-title"); tt.innerHTML = "Planning <span>Paramétreur</span><small>" + (isPhoneEditCode() ? "D\u00e9sid\u00e9ratas & permissions" : "Consultation") + " — " + state.startYear + "</small>";
+    var tt = el("div","m-title"); tt.innerHTML = "Planning <span>Paramétreur</span><small>" + state.startYear + " · " + (isPhoneEditCode() ? "tes D et P" : "consultation") + "</small>";
     hd.appendChild(tt);
     var rf = document.createElement("button"); rf.className = "m-refresh"; rf.textContent = "⟳"; rf.title = "Actualiser";
     rf.onclick = async function(){ rf.disabled = true; try { await refreshFromServer(); } catch(e){} rf.disabled = false; render(); };
@@ -3816,7 +3823,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     // pas encore de code : écran d'installation
     if (!syncCode){
       var box = el("div","m-card");
-      box.innerHTML = "<h3>Installer la consultation</h3><p>Scannez le QR code affiché sur le PC (Paramètres → Synchronisation → Consultation sur téléphone), ou collez le code de consultation ci-dessous.</p>";
+      box.innerHTML = "<h3>Installer la consultation</h3><p>Sur un PC du service, cliquez sur « Synchronisation en ligne » (en haut à droite) et scannez le QR code avec l'appareil photo du téléphone. Ou collez ici le code reçu.</p>";
       var inp = document.createElement("textarea"); inp.className = "m-input"; inp.placeholder = "Coller le code ici"; box.appendChild(inp);
       var go = document.createElement("button"); go.className = "m-btn"; go.textContent = "Valider";
       go.onclick = async function(){
@@ -3832,13 +3839,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     // choix de l'agent
     var who = state.mWho || "__all";
     var names = state.people.map(function(p){ return p.name; });
-    var chips = el("div","m-chips");
-    [["__all","👥 Tous"]].concat(names.map(function(n){ return [n, n]; })).concat([[PERM_NAME, "Permanents"]]).forEach(function(o){
-      var c = document.createElement("button"); c.className = "m-chip" + (who === o[0] ? " on" : ""); c.textContent = o[1];
-      c.onclick = function(){ state.mWho = o[0]; try { localStorage.setItem(MOBILE_KEY + "-who", o[0]); } catch(e){} render(); };
-      chips.appendChild(c);
+    // un seul bouton : le s\u00e9lecteur natif du t\u00e9l\u00e9phone s'ouvre au toucher
+    if (who !== "__all" && who !== PERM_NAME && names.indexOf(who) < 0) who = "__all";
+    var pickWrap = el("label","m-pick");
+    var pickIco = el("span","m-pick-ico"); pickIco.textContent = who === "__all" ? "\ud83d\udc65" : (who === PERM_NAME ? "\ud83d\udee1\ufe0f" : "\ud83d\udc64");
+    var pick = document.createElement("select"); pick.className = "m-pick-sel"; pick.setAttribute("aria-label", "Choisir un agent");
+    [["__all","Toute l'\u00e9quipe"]].concat(names.map(function(n){ return [n, n]; })).concat([[PERM_NAME, "Permanents"]]).forEach(function(o){
+      var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; if (who === o[0]) op.selected = true; pick.appendChild(op);
     });
-    w.appendChild(chips);
+    pick.onchange = function(){ state.mWho = pick.value; try { localStorage.setItem(MOBILE_KEY + "-who", pick.value); } catch(e){} render(); };
+    var pickArr = el("span","m-pick-arr"); pickArr.textContent = "\u25be";
+    pickWrap.appendChild(pickIco); pickWrap.appendChild(pick); pickWrap.appendChild(pickArr);
+    w.appendChild(pickWrap);
 
     // mois
     var nav = el("div","m-nav");
@@ -3910,7 +3922,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var cols = names.concat([PERM_NAME]);
       var tb = document.createElement("table"); tb.className = "m-grid";
       var hr = document.createElement("tr"); var h0 = document.createElement("th"); h0.textContent = ""; hr.appendChild(h0);
-      cols.forEach(function(n){ var th = document.createElement("th"); th.textContent = n === PERM_NAME ? "Perm." : n; hr.appendChild(th); });
+      var tight = cols.length >= 4 && window.innerWidth < 440;
+      var shortOf = function(n){
+        if (!tight || n.length <= 4) return n;
+        for (var k = 3; k < n.length; k++){
+          var pre = n.slice(0, k);
+          if (!cols.some(function(o){ return o !== n && o.slice(0, k) === pre; })) return pre + ".";
+        }
+        return n;
+      };
+      cols.forEach(function(n){ var th = document.createElement("th"); th.textContent = n === PERM_NAME ? (tight ? "Per." : "Perm.") : shortOf(n); th.title = n === PERM_NAME ? "Permanents" : n; hr.appendChild(th); });
       tb.appendChild(hr);
       for (var d = 1; d <= dim; d++){
         var dIso = iso(my.y, my.m, d), dw = dowIndex(my.y, my.m, d), hol = holidayNameFor(dIso);
@@ -4499,6 +4520,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     var mw = localStorage.getItem(MOBILE_KEY + "-who"); if (mw) state.mWho = mw;
   } catch(e){}
+  // lien #code= ouvert alors que la page \u00e9tait d\u00e9j\u00e0 affich\u00e9e (m\u00eame onglet) : on prend le nouveau code et on recharge
+  window.addEventListener("hashchange", function(){
+    try {
+      var hm2 = location.hash.match(/[#&]code=([^&]+)/); if (!hm2) return;
+      var hc2 = decodeURIComponent(hm2[1]);
+      history.replaceState(null, "", location.pathname + location.search);
+      if (parseSyncCode(hc2).ok && hc2 !== syncCode){ setSyncCode(hc2); location.reload(); }
+    } catch(e){}
+  });
   // téléphone : on se recale sur le mois en cours
   try { var mi0 = monthIndexForDate(localIsoFromDate(new Date())); if (mi0 !== null && isMobileMode()) state.monthIndex = mi0; } catch(e){}
   setInterval(function(){ if (syncCode && isReadOnlyCode() && document.visibilityState === "visible") refreshFromServer().then(render).catch(function(){}); }, 2*60*1000);
