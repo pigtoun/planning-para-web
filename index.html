@@ -353,6 +353,20 @@
   .m-list { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .m-row { display: grid; grid-template-columns: 54px 1fr; align-items: center; border-bottom: 1px solid var(--line); min-height: 44px; }
   .m-row.we { background: #F1F2F5; }
+  .m-row.m-editable { cursor: pointer; }
+  .m-row.m-editable:active { background: #FBE9D5; }
+  .m-link { background: none; border: none; color: #C97A1E; text-decoration: underline; font-size: 13px; padding: 6px 0; cursor: pointer; }
+  .m-sheet-ov { position: fixed; inset: 0; background: rgba(20,26,36,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 9999; }
+  .m-sheet { background: #fff; width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 18px 16px 26px; box-shadow: 0 -6px 24px rgba(0,0,0,.18); }
+  .m-sheet-t { font-size: 19px; font-weight: 800; color: #243447; }
+  .m-sheet-s { font-size: 14px; color: #6B7686; margin: 2px 0 14px; }
+  .m-sheet-b { display: block; width: 100%; font-size: 18px; font-weight: 700; padding: 14px; margin-top: 10px; border-radius: 12px; border: 2px solid transparent; cursor: pointer; }
+  .m-sheet-b.d { background: #E3C33C; color: #2C2A1A; }
+  .m-sheet-b.p { background: #3E8E5A; color: #fff; }
+  .m-sheet-b.x { background: #fff; color: #C8432F; border-color: #EDB3A9; }
+  .m-sheet-b.cancel { background: #F2F3F6; color: #243447; }
+  .m-sheet-b:disabled { opacity: .45; cursor: not-allowed; }
+  .m-sheet-why { font-size: 13px; color: #A33A26; margin: 4px 2px 0; }
   .m-row.today { background: #FFF3DD; box-shadow: inset 4px 0 0 #E08A2A; }
   .m-d { text-align: center; line-height: 1.1; color: var(--text); }
   .m-d b { display: block; font-size: 17px; }
@@ -1415,7 +1429,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     lsSet(BASE_KEY, doc ? JSON.stringify(payloadFromDoc(doc)) : null);
   }
   function saveLocalCopy(){ lsSet(STORE_KEY, currentPayload()); }
-  function anyModalOpen(){ return !!(state.settingsOpen || state.syncModalOpen || state.noteEdit || state.exportOpen); }
+  function anyModalOpen(){ return !!(state.settingsOpen || state.syncModalOpen || state.noteEdit || state.exportOpen || state.mEdit); }
   function rerender(){ if (anyModalOpen()) updateStatusPill(); else render(); }
 
   function b64UrlEncode(str){
@@ -1428,13 +1442,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return decodeURIComponent(escape(atob(b64)));
   }
   function makeSyncCode(key, binId){ return b64UrlEncode(JSON.stringify({k:key, b:binId})); }
-  function makeGithubCode(token, repo, path, ro){ var o = {p:"gh", t:token, r:repo, f:path || "planning.json"}; if (ro) o.ro = 1; return b64UrlEncode(JSON.stringify(o)); }
+  function makeGithubCode(token, repo, path, ro, dp){ var o = {p:"gh", t:token, r:repo, f:path || "planning.json"}; if (ro) o.ro = 1; if (dp) o.dp = 1; return b64UrlEncode(JSON.stringify(o)); }
   // deux types de code : jsonbin (ancien) ou GitHub (gratuit et illimité)
   function parseSyncCode(code){
     try {
       var clean = (code||"").replace(/[\s​-‍﻿]/g, ""); // retire espaces, retours à la ligne, caractères invisibles
       var obj = JSON.parse(b64UrlDecode(clean));
-      if (obj.p === "gh") return { kind: "github", token: obj.t || "", repo: obj.r || "", path: obj.f || "planning.json", ro: !!obj.ro, ok: !!(obj.t && obj.r) };
+      if (obj.p === "gh") return { kind: "github", token: obj.t || "", repo: obj.r || "", path: obj.f || "planning.json", ro: !!obj.ro, dp: !!obj.dp, ok: !!(obj.t && obj.r) };
       return { kind: "jsonbin", key: obj.k || "", binId: obj.b || "", ok: !!(obj.k && obj.b) };
     } catch(e){
       return { kind: "", ok: false, key: "", binId: "" };
@@ -3475,6 +3489,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       tokIn.placeholder = "Clé GitHub en LECTURE SEULE (github_pat_…)"; tokIn.value = saved.t || "";
       var gen = document.createElement("button"); gen.className = "btn primary"; gen.textContent = "Générer le QR code";
       r2.appendChild(tokIn); r2.appendChild(gen); box.appendChild(r2);
+      var r3 = el("label","modal-row"); r3.style.cursor = "pointer";
+      var dpCb = document.createElement("input"); dpCb.type = "checkbox"; dpCb.checked = !!saved.dp || mobileLinkIsDp();
+      var dpL = document.createElement("span");
+      dpL.innerHTML = "<b>Autoriser les d\u00e9sid\u00e9ratas (D) et permissions (P) depuis le t\u00e9l\u00e9phone</b> \u2014 chacun sur sa ligne, P refus\u00e9es si verrouill\u00e9es. Utilise la cl\u00e9 d'\u00e9criture (pas besoin de la cl\u00e9 en lecture seule) : le QR code permet alors d'\u00e9crire dans le planning, gardez-le dans l'\u00e9quipe.";
+      r3.appendChild(dpCb); r3.appendChild(dpL); box.appendChild(r3);
+      dpCb.onchange = function(){ tokIn.disabled = dpCb.checked; tokIn.placeholder = dpCb.checked ? "(cl\u00e9 d'\u00e9criture de la synchronisation utilis\u00e9e)" : "Cl\u00e9 GitHub en LECTURE SEULE (github_pat_\u2026)"; };
+      dpCb.onchange();
       var out = el("div",""); box.appendChild(out);
       function show(code, url){
         out.innerHTML = "";
@@ -3493,15 +3514,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         out.appendChild(wrapQ);
       }
       gen.onclick = async function(){
-        var tok = tokIn.value.trim(), url = urlIn.value.trim();
-        if (tok.length < 20){ showToast("Collez la clé GitHub en lecture seule.", true); return; }
-        if (tok === gp.token){ showToast("⚠ C'est la clé d'écriture : créez une 2e clé en lecture seule (Contents : Read-only).", true); return; }
+        var tok = tokIn.value.trim(), url = urlIn.value.trim(), dp = dpCb.checked;
+        if (!dp && tok.length < 20){ showToast("Collez la clé GitHub en lecture seule.", true); return; }
+        if (!dp && tok === gp.token){ showToast("⚠ C'est la clé d'écriture : créez une 2e clé en lecture seule (Contents : Read-only), ou cochez la case D / P.", true); return; }
         if (!/^https:\/\//.test(url)){ showToast("Adresse de la page attendue (https://…)", true); return; }
         gen.disabled = true; gen.textContent = "Vérification…";
-        var code = makeGithubCode(tok, gp.repo, gp.path, true);
+        var code = dp ? makeGithubCode(gp.token, gp.repo, gp.path, false, true) : makeGithubCode(tok, gp.repo, gp.path, true);
         try {
           await githubGet(parseSyncCode(code));
-          try { localStorage.setItem(MOBILE_KEY, JSON.stringify({ t: tok, url: url })); } catch(e){}
+          try { localStorage.setItem(MOBILE_KEY, JSON.stringify({ t: tok, url: url, dp: dp })); } catch(e){}
           state.mobileLink = url.replace(/#.*$/, "") + "#code=" + encodeURIComponent(code);
           save(); render();   // le QR code s'affiche en haut de l'onglet, sur tous les PC
           return;
@@ -3620,6 +3641,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return overlay;
   }
 
+  function mobileLinkIsDp(){ try { return isPhoneEditCode(decodeURIComponent((state.mobileLink || "").split("#code=")[1] || "")); } catch(e){ return false; } }
   function buildPhoneQrBlock(){
     var qwrap = el("div","ro-qr");
     var qbox = el("div","qr");
@@ -3632,7 +3654,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       + "<li><b>Touche le lien</b> qui appara\u00eet : le planning s'ouvre.</li>"
       + "<li>Dans le menu du navigateur (\u22ee ou \u2b06\ufe0f), choisis <b>\u00ab Ajouter \u00e0 l'\u00e9cran d'accueil \u00bb</b> : tu as maintenant l'ic\u00f4ne SIOP comme une appli.</li></ol>"
       + "<p>Tu choisis ton nom en haut, tu vois ton mois en calendrier puis le d\u00e9tail jour par jour (gardes, r\u00e9serves, permissions, stages, annotations). "
-      + "C'est <b>en consultation seulement</b> : les modifications se font sur le PC. Le planning se met \u00e0 jour tout seul (bouton \u27f3 pour forcer).</p>"
+      + (mobileLinkIsDp()
+          ? "Tu peux aussi <b>poser tes d\u00e9sid\u00e9ratas (D) et tes permissions (P)</b> : touche un jour sur ta ligne. Le reste se fait sur le PC. "
+          : "C'est <b>en consultation seulement</b> : les modifications se font sur le PC. ")
+      + "Le planning se met \u00e0 jour tout seul (bouton \u27f3 pour forcer).</p>"
       + "<p class='muted'>Le QR code donne acc\u00e8s au planning : ne le partage pas en dehors de l'\u00e9quipe.</p>";
     qwrap.appendChild(qtxt);
     return qwrap;
@@ -3726,12 +3751,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   var MOBILE_KEY = "tableau-service-mobile-v1";
   function isReadOnlyCode(code){ var p = parseSyncCode(code || syncCode); return !!(p && p.ro); }
   var WEB_CONSULT_ONLY = true;   // vrai dans la version mise en ligne (index.html) : consultation seule, même sur PC
-  function isMobileMode(){ return WEB_CONSULT_ONLY || isReadOnlyCode() || (window.matchMedia && window.matchMedia("(max-width: 820px)").matches); }
+  // code « t\u00e9l\u00e9phone » : consultation + d\u00e9sid\u00e9ratas / permissions sur sa propre ligne
+  function isPhoneEditCode(code){ var p = parseSyncCode(code || syncCode); return !!(p && p.dp && !p.ro); }
+  function isMobileMode(){ return WEB_CONSULT_ONLY || isReadOnlyCode() || isPhoneEditCode() || (window.matchMedia && window.matchMedia("(max-width: 820px)").matches); }
   var lastMobileMode = null;
   function mobileStatusText(){
     if (!syncCode) return "pas encore de code";
     if (syncMoved) return "synchronisation déménagée — nouveau code nécessaire";
-    if (lastSyncOk === false) return "hors ligne — dernière version enregistrée sur ce téléphone";
+    if (lastSyncOk === false) return "hors ligne — dernière version enregistrée sur ce téléphone" + (isDirty ? " (tes changements partiront au retour d'internet)" : "");
+    if (isDirty) return "envoi de tes changements…";
     if (lastFetchAt) return "à jour à " + new Date(lastFetchAt).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"});
     return "chargement…";
   }
@@ -3754,7 +3782,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var hd = el("div","m-head");
     var ico = document.querySelector('link[rel="icon"]');
     if (ico){ var lg = document.createElement("img"); lg.src = ico.href; lg.className = "m-logo"; hd.appendChild(lg); }
-    var tt = el("div","m-title"); tt.innerHTML = "Planning <span>Paramétreur</span><small>Consultation — " + state.startYear + "</small>";
+    var tt = el("div","m-title"); tt.innerHTML = "Planning <span>Paramétreur</span><small>" + (isPhoneEditCode() ? "D\u00e9sid\u00e9ratas & permissions" : "Consultation") + " — " + state.startYear + "</small>";
     hd.appendChild(tt);
     var rf = document.createElement("button"); rf.className = "m-refresh"; rf.textContent = "⟳"; rf.title = "Actualiser";
     rf.onclick = async function(){ rf.disabled = true; try { await refreshFromServer(); } catch(e){} rf.disabled = false; render(); };
@@ -3853,7 +3881,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       })(cd);
     }
     w.appendChild(cal);
-    var calHint = el("div","m-cal-hint"); calHint.textContent = "Toucher un jour pour voir le détail ↓"; w.appendChild(calHint);
+    var calHint = el("div","m-cal-hint"); calHint.textContent = (isPhoneEditCode() && who !== "__all" && who !== PERM_NAME) ? "Toucher un jour, puis le jour dans la liste ↓ pour poser D ou P" : "Toucher un jour pour voir le détail ↓"; w.appendChild(calHint);
 
     if (who === "__all"){
       var cols = names.concat([PERM_NAME]);
@@ -3899,6 +3927,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if (hol2) extra.push("🎉 " + hol2);
         notesMonth.forEach(function(n){ if (noteCovers(n, di) && (n.people.indexOf(who) > -1)) extra.push((n.icon || "📌") + " " + n.text); });
         if (extra.length){ var ex = el("div","m-extra"); ex.textContent = extra.join(" · "); row.appendChild(ex); }
+        if (isPhoneEditCode() && who !== PERM_NAME){
+          row.classList.add("m-editable");
+          (function(dIso){ row.onclick = function(){ mobileTapDay(who, dIso); }; })(di);
+        }
         list.appendChild(row);
       }
       w.appendChild(list);
@@ -3919,7 +3951,75 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var leg = el("div","m-legend");
     CODES.filter(function(c){ return c.key; }).forEach(function(c){ var s = el("span",""); s.appendChild(codeBadge(c.key)); s.appendChild(document.createTextNode(" " + c.label)); leg.appendChild(s); });
     w.appendChild(leg);
-    var ft = el("div","m-foot"); ft.textContent = "Consultation seule — les modifications se font sur le PC."; w.appendChild(ft);
+    var ft = el("div","m-foot");
+    if (isPhoneEditCode()){
+      var me = mobileMe();
+      ft.innerHTML = "Sur le t\u00e9l\u00e9phone : seulement tes d\u00e9sid\u00e9ratas (D) et tes permissions (P). Le reste se fait sur le PC.";
+      if (me){
+        var chg = document.createElement("button"); chg.className = "m-link"; chg.textContent = "Ce t\u00e9l\u00e9phone est celui de " + me + " \u2014 changer";
+        chg.onclick = function(){ if (confirm("Ce t\u00e9l\u00e9phone n'est pas celui de " + me + " ?")){ try { localStorage.removeItem(MOBILE_KEY + "-me"); } catch(e){} render(); } };
+        ft.appendChild(document.createElement("br")); ft.appendChild(chg);
+      }
+    } else ft.textContent = "Consultation seule — les modifications se font sur le PC.";
+    w.appendChild(ft);
+    if (state.mEdit) w.appendChild(buildMobileSheet());
+  }
+  function mobileMe(){ try { return localStorage.getItem(MOBILE_KEY + "-me") || ""; } catch(e){ return ""; } }
+  // toucher un jour (vue d'un agent, code t\u00e9l\u00e9phone) : choix D / P / effacer
+  function mobileTapDay(who, dIso){
+    var me = mobileMe();
+    if (!me){
+      if (!confirm("Ce t\u00e9l\u00e9phone est bien celui de " + who + " ?\n(Tu ne pourras modifier que la ligne de " + who + ".)")) return;
+      try { localStorage.setItem(MOBILE_KEY + "-me", who); } catch(e){}
+      me = who;
+    }
+    if (me !== who){ showToast("Tu peux seulement modifier ta ligne (" + me + ").", true); return; }
+    var cur = state.entries[entryKey(who, dIso)] || "";
+    if (cur && cur !== "D" && cur !== "P"){
+      var lbl = cur; CODES.forEach(function(c){ if (c.key === cur) lbl = c.label; });
+      showToast("Ce jour est d\u00e9j\u00e0 pris (" + lbl + ") : seul le PC peut le modifier.", true); return;
+    }
+    state.mEdit = { who: who, iso: dIso, cur: cur };
+    render();
+  }
+  function buildMobileSheet(){
+    var e = state.mEdit;
+    var ov = el("div","m-sheet-ov");
+    ov.onclick = function(ev){ if (ev.target === ov){ state.mEdit = null; render(); } };
+    var sh = el("div","m-sheet"); ov.appendChild(sh);
+    var h = el("div","m-sheet-t"); var ld = longDate(e.iso, false); h.textContent = ld.charAt(0).toUpperCase() + ld.slice(1); sh.appendChild(h);
+    var sub = el("div","m-sheet-s"); sub.textContent = e.who + (e.cur ? " \u2014 actuellement : " + (e.cur === "P" ? "Permission" : "D\u00e9sid\u00e9rata") : ""); sh.appendChild(sub);
+    function btn(label, code, cls, disabled, why){
+      var b = document.createElement("button"); b.className = "m-sheet-b " + cls; b.textContent = label;
+      if (disabled){ b.disabled = true; if (why){ var w2 = el("div","m-sheet-why"); w2.textContent = why; sh.appendChild(b); sh.appendChild(w2); return; } }
+      b.onclick = function(){ mobileApply(code); };
+      sh.appendChild(b);
+    }
+    if (e.cur !== "D") btn("D \u00b7 D\u00e9sid\u00e9rata", "D", "d");
+    if (e.cur !== "P") btn((state.lockP ? "\ud83d\udd12 " : "") + "P \u00b7 Permission", "P", "p", !!state.lockP, state.lockP ? "Les permissions sont verrouill\u00e9es pour le moment." : "");
+    if (e.cur === "D" || (e.cur === "P" && !state.lockP)) btn("Effacer", "", "x");
+    if (e.cur === "P" && state.lockP){ var lk = el("div","m-sheet-why"); lk.textContent = "Permissions verrouill\u00e9es : impossible de l'enlever pour le moment."; sh.appendChild(lk); }
+    var c = document.createElement("button"); c.className = "m-sheet-b cancel"; c.textContent = "Annuler";
+    c.onclick = function(){ state.mEdit = null; render(); };
+    sh.appendChild(c);
+    return ov;
+  }
+  function mobileApply(code){
+    var e = state.mEdit; if (!e) return;
+    if (code === "P"){
+      if (state.lockP){ showToast("Les permissions sont verrouill\u00e9es.", true); return; }
+      var others = permissionNamesForDate(e.iso, e.who), maxP = allowedSimultaneous(e.iso);
+      if (others.length >= maxP){ showToast("D\u00e9j\u00e0 " + others.length + " en permission ce jour-l\u00e0 (" + others.join(", ") + ") : maximum atteint.", true); return; }
+      var pp = personByName(e.who);
+      if (pp){ var acc = permAccount(pp, +e.iso.slice(0,4)); if (acc.annualLeft + Math.max(0, acc.reliqLeft) <= 0 && !confirm("Tu n'as plus de jours de permission disponibles. Poser quand m\u00eame ?")) return; }
+    }
+    if (code) state.entries[entryKey(e.who, e.iso)] = code; else delete state.entries[entryKey(e.who, e.iso)];
+    permCache = {};
+    state.mEdit = null;
+    save();
+    scheduleFlush(1500); // t\u00e9l\u00e9phone : envoi rapide (l'appli peut \u00eatre ferm\u00e9e juste apr\u00e8s)
+    render();
+    showToast(code ? "\u2714 " + (code === "P" ? "Permission" : "D\u00e9sid\u00e9rata") + " pos\u00e9(e) \u2014 envoi en cours" : "\u2714 Effac\u00e9 \u2014 envoi en cours");
   }
 
   // ---------- export PDF des permissions ----------
@@ -4379,6 +4479,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // téléphone : on se recale sur le mois en cours
   try { var mi0 = monthIndexForDate(localIsoFromDate(new Date())); if (mi0 !== null && isMobileMode()) state.monthIndex = mi0; } catch(e){}
   setInterval(function(){ if (syncCode && isReadOnlyCode() && document.visibilityState === "visible") refreshFromServer().then(render).catch(function(){}); }, 2*60*1000);
+  // t\u00e9l\u00e9phone : au retour sur l'appli, on r\u00e9cup\u00e8re la derni\u00e8re version (et on envoie ce qui attend)
+  document.addEventListener("visibilitychange", function(){
+    if (!syncCode || document.visibilityState !== "visible" || !(isReadOnlyCode() || isPhoneEditCode())) return;
+    if (isDirty) flushOnlineSync(true); else if (!anyModalOpen()) refreshFromServer(true);
+  });
   load();
 })();
 </script></body></html>
