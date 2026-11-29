@@ -322,6 +322,24 @@
   .m-tile span { font-size: 12px; color: var(--muted); }
   .m-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 24px; padding: 0 5px; border-radius: 6px; color: #fff; font-weight: 800; font-size: 12px; }
   .m-badge.empty { background: transparent; }
+  .m-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+  .m-cal-h { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding-bottom: 2px; }
+  .m-cal-h.we { color: #A33A26; }
+  .m-cal-d { position: relative; aspect-ratio: 1 / 0.9; border-radius: 7px; background: #F7F8FA; border: 1px solid var(--line); display: flex; flex-direction: column;
+             align-items: center; justify-content: center; cursor: pointer; overflow: hidden; }
+  .m-cal-d.we { background: #E6E8EE; }
+  .m-cal-d .n { font-size: 15px; font-weight: 700; color: var(--text); line-height: 1; }
+  .m-cal-d .k { font-size: 10px; font-weight: 800; color: #fff; margin-top: 2px; }
+  .m-cal-d.on { border-color: transparent; }
+  .m-cal-d.on .n { color: #fff; }
+  .m-cal-d.on.light .n, .m-cal-d.on.light .k { color: #5B2A10; }
+  .m-cal-d.today { box-shadow: 0 0 0 2px #E08A2A; }
+  .m-cal-d .dots { display: flex; gap: 2px; margin-top: 3px; min-height: 7px; }
+  .m-cal-d .dots i { width: 7px; height: 7px; border-radius: 50%; display: block; }
+  .m-cal-d .ni { position: absolute; top: 0; right: 4px; font-size: 16px; color: #C97A1E; line-height: 1; }
+  .m-cal-hint { text-align: center; font-size: 12px; color: var(--muted); margin: 6px 0 10px; }
+  .m-row.flash, table.m-grid tr.flash td { animation: mflash 1.2s ease; }
+  @keyframes mflash { 0%,60% { background: #FBE3C4; } 100% { background: inherit; } }
   .m-scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
   table.m-grid { border-collapse: collapse; width: 100%; font-size: 13px; }
   table.m-grid th { position: sticky; top: 0; background: var(--panel-2); padding: 6px 4px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line-strong); }
@@ -353,6 +371,11 @@
   .m-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 14px 2px 4px; font-size: 12.5px; color: var(--muted); }
   .m-legend .m-badge { min-width: 26px; height: 20px; font-size: 11px; }
   .m-foot { text-align: center; color: var(--muted); font-size: 12px; margin-top: 12px; }
+  .phone-steps { font-size: 14px; line-height: 1.5; color: var(--text); }
+  .phone-steps ol { margin: 0 0 8px; padding-left: 20px; }
+  .phone-steps li { margin-bottom: 4px; }
+  .phone-steps p { margin: 6px 0 0; }
+  .phone-steps .muted { color: var(--muted); font-size: 12.5px; }
   .ro-qr { display: flex; gap: 16px; align-items: flex-start; margin-top: 10px; }
   .ro-qr .qr { background: #fff; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
   .ro-qr .qr svg { display: block; width: 210px; height: 210px; }
@@ -689,6 +712,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     fetePrev: {},   // prévisions Noël / Nouvel An : { "Agent|2027|noel": "GARDE" }
     permNames: DEFAULT_PERM_NAMES.slice(),  // noms des permanents (Paramètres > Équipe)
     permWho: {},    // quel permanent, jour par jour : { "2027-01-12": "Martin D." }
+    mobileLink: "",         // lien de consultation téléphone (avec la clé de lecture), affiché en QR code
     reliqDeadline: "03-31", // date limite d'utilisation des reliquats de l'année précédente (MM-JJ)
     reliqMax: null,         // nombre maximum de jours reportables (null = sans limite)
     alertAck: {},   // alertes acquittées : { "G|2027-01-05": "signature" } (revient si la situation change)
@@ -1120,6 +1144,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (data.permWho) state.permWho = data.permWho;
     if (data.alertAck) state.alertAck = data.alertAck;
     if (data.reliqDeadline) state.reliqDeadline = data.reliqDeadline;
+    if (data.mobileLink !== undefined) state.mobileLink = data.mobileLink;
     if (data.reliqMax !== undefined) state.reliqMax = data.reliqMax;
   }
   function normalizeState(){
@@ -1149,7 +1174,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   // ---------- « document » du planning : sert à fusionner les modifications de plusieurs PC ----------
-  var DOC_FIELDS = ["people","holidays","school","startYear","zonesShown","adminCode","quorumWeekday","quorumWeekend","lockP","fetePrev","permNames","permWho","alertAck","reliqDeadline","reliqMax"];
+  var DOC_FIELDS = ["people","holidays","school","startYear","zonesShown","adminCode","quorumWeekday","quorumWeekend","lockP","fetePrev","permNames","permWho","alertAck","reliqDeadline","reliqMax","mobileLink"];
   function clone(x){ return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
   function stableStringify(x){
     if (x === null || typeof x !== "object") return JSON.stringify(x === undefined ? null : x);
@@ -3160,6 +3185,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     box.appendChild(quorumRow);
 
     // ---- synchronisation en ligne (cr\u00e9ation, r\u00e9serv\u00e9e admin) ----
+    if (state.mobileLink){
+      sec("sync", "\ud83d\udcf1 Voir le planning sur son t\u00e9l\u00e9phone");
+      var qwrap = el("div","ro-qr");
+      var qbox = el("div","qr");
+      try { var qq = qrcode(0, "M"); qq.addData(state.mobileLink); qq.make(); qbox.innerHTML = qq.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+      catch(e){ qbox.textContent = "QR code impossible"; }
+      qwrap.appendChild(qbox);
+      var qtxt = el("div","phone-steps");
+      qtxt.innerHTML = "<ol>"
+        + "<li><b>Ouvre l'appareil photo</b> de ton t\u00e9l\u00e9phone et vise ce QR code.</li>"
+        + "<li><b>Touche le lien</b> qui appara\u00eet : le planning s'ouvre.</li>"
+        + "<li>Dans le menu du navigateur (\u22ee ou \u2b06\ufe0f), choisis <b>\u00ab Ajouter \u00e0 l'\u00e9cran d'accueil \u00bb</b> : tu as maintenant l'ic\u00f4ne SIOP comme une appli.</li></ol>"
+        + "<p>Tu choisis ton nom en haut, tu vois ton mois en calendrier puis le d\u00e9tail jour par jour (gardes, r\u00e9serves, permissions, stages, annotations). "
+        + "C'est <b>en consultation seulement</b> : les modifications se font sur le PC. Le planning se met \u00e0 jour tout seul (bouton \u27f3 pour forcer).</p>"
+        + "<p class='muted'>Le QR code donne acc\u00e8s au planning : ne le partage pas en dehors de l'\u00e9quipe.</p>";
+      qwrap.appendChild(qtxt);
+      box.appendChild(qwrap);
+    }
     sec("sync", "Synchronisation en ligne");
     if (syncCode){
       var kindNow = parseSyncCode(syncCode).kind;
@@ -3191,7 +3234,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
     function buildPhoneCard(){
       var gp = parseSyncCode(syncCode);
-      sec("sync", "📱 Consultation sur téléphone", "Les collègues voient le planning sur leur téléphone, sans pouvoir le modifier. Il faut une clé GitHub en lecture seule et la page mise en ligne sur GitHub Pages (étapes ci-dessous). Ensuite, chacun scanne le QR code une seule fois.");
+      sec("sync", "\u2699 R\u00e9glage administrateur \u2014 consultation sur t\u00e9l\u00e9phone", "Les collègues voient le planning sur leur téléphone, sans pouvoir le modifier. Il faut une clé GitHub en lecture seule et la page mise en ligne sur GitHub Pages (étapes ci-dessous). Ensuite, chacun scanne le QR code une seule fois.");
       var saved = {}; try { saved = JSON.parse(localStorage.getItem(MOBILE_KEY) || "{}"); } catch(e){}
       var help = el("div","gh-help");
       help.innerHTML = "<b>À faire une seule fois :</b><ol>"
@@ -3235,11 +3278,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         try {
           await githubGet(parseSyncCode(code));
           try { localStorage.setItem(MOBILE_KEY, JSON.stringify({ t: tok, url: url })); } catch(e){}
-          show(code, url);
+          state.mobileLink = url.replace(/#.*$/, "") + "#code=" + encodeURIComponent(code);
+          save(); render();   // le QR code s'affiche en haut de l'onglet, sur tous les PC
+          return;
         } catch(e){ showToast("⚠ " + e.message, true); }
         gen.disabled = false; gen.textContent = "Générer le QR code";
       };
-      if (saved.t && saved.url) show(makeGithubCode(saved.t, gp.repo, gp.path, true), saved.url);
+      if (state.mobileLink){
+        var note = el("div","modal-sub"); note.innerHTML = "\u2714 QR code en place (affich\u00e9 en haut de cet onglet, sur tous les PC). Pour le refaire avec une autre cl\u00e9 ou une autre adresse, remplissez \u00e0 nouveau et cliquez sur \u00ab G\u00e9n\u00e9rer le QR code \u00bb.";
+        var rm = document.createElement("button"); rm.className = "btn"; rm.textContent = "Retirer le QR code"; rm.style.marginLeft = "8px";
+        rm.onclick = function(){ if (confirm("Retirer le QR code de consultation ?\n(Les t\u00e9l\u00e9phones d\u00e9j\u00e0 install\u00e9s continuent de fonctionner tant que la cl\u00e9 n'est pas supprim\u00e9e sur GitHub.)")){ state.mobileLink = ""; save(); render(); } };
+        note.appendChild(rm); out.appendChild(note);
+      }
     }
 
     // ---- reliquats ----
@@ -3490,6 +3540,40 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return noteDates(n).some(function(d){ return d.slice(0,7) === my.y + "-" + pad(my.m + 1); });
     });
 
+    // vue d'ensemble du mois (comme un calendrier), le détail jour par jour est en dessous
+    var COLOR = {}; CODES.forEach(function(c){ if (c.key) COLOR[c.key] = c.color; });
+    var cal = el("div","m-cal");
+    ["L","M","M","J","V","S","D"].forEach(function(h, i){ var hh = el("div","m-cal-h" + (i >= 5 ? " we" : "")); hh.textContent = h; cal.appendChild(hh); });
+    for (var b0 = 0; b0 < dowIndex(my.y, my.m, 1); b0++) cal.appendChild(el("div","m-cal-x"));
+    for (var cd = 1; cd <= dim; cd++){
+      (function(d){
+        var dIso = iso(my.y, my.m, d), dw = dowIndex(my.y, my.m, d), hol = holidayNameFor(dIso);
+        var c = el("div","m-cal-d" + (dw >= 5 || hol ? " we" : "") + (dIso === todayIso ? " today" : ""));
+        var num = el("span","n"); num.textContent = d; c.appendChild(num);
+        if (who === "__all"){
+          var dots = el("span","dots");
+          names.concat([PERM_NAME]).forEach(function(n){
+            var k = state.entries[entryKey(n, dIso)];
+            if (k){ var dt = el("i",""); dt.style.background = COLOR[k] || "#999"; dt.title = n + " : " + k; dots.appendChild(dt); }
+          });
+          c.appendChild(dots);
+        } else {
+          var k = state.entries[entryKey(who, dIso)];
+          if (k){
+            c.style.background = COLOR[k]; c.classList.add("on");
+            if (k === "RES" || k === "D") c.classList.add("light");
+            var lb = el("span","k"); lb.textContent = k === "RES" ? "R" : k; c.appendChild(lb);
+          }
+        }
+        if (hol) c.title = hol;
+        if (notesMonth.some(function(n){ return noteCovers(n, dIso) && (who === "__all" || n.people.indexOf(who) > -1); })){ var ni = el("span","ni"); ni.textContent = "•"; c.appendChild(ni); }
+        c.onclick = function(){ var t = document.getElementById("m-day-" + d); if (t){ t.scrollIntoView({behavior:"smooth", block:"center"}); t.classList.add("flash"); setTimeout(function(){ t.classList.remove("flash"); }, 1200); } };
+        cal.appendChild(c);
+      })(cd);
+    }
+    w.appendChild(cal);
+    var calHint = el("div","m-cal-hint"); calHint.textContent = "Toucher un jour pour voir le détail ↓"; w.appendChild(calHint);
+
     if (who === "__all"){
       var cols = names.concat([PERM_NAME]);
       var tb = document.createElement("table"); tb.className = "m-grid";
@@ -3498,7 +3582,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       tb.appendChild(hr);
       for (var d = 1; d <= dim; d++){
         var dIso = iso(my.y, my.m, d), dw = dowIndex(my.y, my.m, d), hol = holidayNameFor(dIso);
-        var tr = document.createElement("tr");
+        var tr = document.createElement("tr"); tr.id = "m-day-" + d;
         if (dw >= 5 || hol) tr.className = "we";
         if (dIso === todayIso) tr.className += " today";
         var td0 = document.createElement("td"); td0.className = "m-day";
@@ -3519,7 +3603,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       for (var d2 = 1; d2 <= dim; d2++){
         var di = iso(my.y, my.m, d2), dw2 = dowIndex(my.y, my.m, d2), hol2 = holidayNameFor(di);
         var c2 = state.entries[entryKey(who, di)];
-        var row = el("div","m-row" + (dw2 >= 5 || hol2 ? " we" : "") + (di === todayIso ? " today" : ""));
+        var row = el("div","m-row" + (dw2 >= 5 || hol2 ? " we" : "") + (di === todayIso ? " today" : "")); row.id = "m-day-" + d2;
         var dd = el("div","m-d"); dd.innerHTML = "<b>" + d2 + "</b><span>" + DOW[dw2] + "</span>"; row.appendChild(dd);
         var mid = el("div","m-mid");
         if (c2){
