@@ -8,6 +8,17 @@
 </head><body><div id="board-root"></div>
 <style>
   #board-root, #board-root * { box-sizing: border-box; }
+  html, body { margin: 0; background: #F3F4F7; }
+  /* t\u00e9l\u00e9phone : pas de marges du PC, fond gris sur tout l'\u00e9cran */
+  html.m-mode #board-root { padding: 0; min-height: 100vh; min-height: 100dvh; }
+  html.m-mode .m-wrap { padding: 10px max(8px, env(safe-area-inset-right)) 30px max(8px, env(safe-area-inset-left)); }
+  /* calendrier : s'agrandit avec la largeur du t\u00e9l\u00e9phone */
+  html.m-mode .m-cal { gap: 4px; padding: 6px; }
+  html.m-mode .m-cal-h { font-size: clamp(12px, 3.4vw, 15px); }
+  html.m-mode .m-cal-d .n { font-size: clamp(15px, 4.6vw, 21px); }
+  html.m-mode .m-cal-d .k { font-size: clamp(10px, 2.9vw, 13px); }
+  html.m-mode .m-cal.team .m-cal-d { min-height: clamp(54px, 15vw, 78px); }
+  html.m-mode .g { font-size: clamp(11px, 3.2vw, 14px); line-height: 1.35; min-width: clamp(24px, 8vw, 34px); }
   #board-root {
     --bg:        #F3F4F7;
     --panel:     #FFFFFF;
@@ -1850,6 +1861,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   function renderNow(){
     lastMobileMode = isMobileMode();
+    document.documentElement.classList.toggle("m-mode", !!lastMobileMode);
     if (lastMobileMode){ renderMobile(); return; }
     contentEl.innerHTML = "";
     var wrap = el("div","wrap");
