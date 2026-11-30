@@ -341,6 +341,14 @@
   .m-cal-d .dots { display: flex; gap: 2px; margin-top: 3px; min-height: 7px; }
   .m-cal-d .dots i { width: 7px; height: 7px; border-radius: 50%; display: block; }
   .m-cal-d .ni { position: absolute; top: 0; right: 4px; font-size: 16px; color: #C97A1E; line-height: 1; }
+  .m-cal.team .m-cal-d { aspect-ratio: auto; min-height: 54px; justify-content: flex-start; padding-top: 4px; }
+  .m-cal-d .gw { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 3px; width: 100%; }
+  .g { display: inline-block; min-width: 26px; padding: 1px 3px; border-radius: 5px; font-size: 11px; font-weight: 800; line-height: 14px; color: #fff; text-align: center; box-sizing: border-box; max-width: 100%; overflow: hidden; white-space: nowrap; }
+  .g.g-jn { background: #C8432F; } .g.g-j { background: #C97A1E; } .g.g-n { background: #4C5FA6; color: #fff; }
+  .g.g-perm { background: #fff; color: #2D4EA2; border: 1.5px solid #4C7BD9; line-height: 12px; }
+  .m-cal-key { font-size: 12px; color: var(--muted); text-align: center; margin: 8px 0 0; line-height: 1.9; }
+  .m-cal-key .g { min-width: 22px; margin-left: 6px; }
+  .m-cal-key b { color: var(--text); }
   .m-cal-hint { text-align: center; font-size: 12px; color: var(--muted); margin: 6px 0 10px; }
   .m-row.flash, table.m-grid tr.flash td { animation: mflash 1.2s ease; }
   @keyframes mflash { 0%,60% { background: #FBE3C4; } 100% { background: inherit; } }
@@ -3886,7 +3894,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
     // vue d'ensemble du mois (comme un calendrier), le détail jour par jour est en dessous
     var COLOR = {}; CODES.forEach(function(c){ if (c.key) COLOR[c.key] = c.color; });
-    var cal = el("div","m-cal");
+    var cal = el("div","m-cal" + (who === "__all" ? " team" : ""));
+    // vue \u00e9quipe : initiales courtes et uniques (M, J, T\u2026 ou Ma, Mi si deux noms commencent pareil)
+    var ini = {};
+    names.forEach(function(n){
+      for (var k0 = 1; k0 <= n.length; k0++){
+        var pre = n.slice(0, k0);
+        if (!names.some(function(o){ return o !== n && o.slice(0, k0).toLowerCase() === pre.toLowerCase(); })){ ini[n] = pre; break; }
+      }
+      if (!ini[n]) ini[n] = n;
+    });
     ["L","M","M","J","V","S","D"].forEach(function(h, i){ var hh = el("div","m-cal-h" + (i >= 5 ? " we" : "")); hh.textContent = h; cal.appendChild(hh); });
     for (var b0 = 0; b0 < dowIndex(my.y, my.m, 1); b0++) cal.appendChild(el("div","m-cal-x"));
     for (var cd = 1; cd <= dim; cd++){
@@ -3895,12 +3912,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var c = el("div","m-cal-d" + (dw >= 5 || hol ? " we" : "") + (dIso === todayIso ? " today" : ""));
         var num = el("span","n"); num.textContent = d; c.appendChild(num);
         if (who === "__all"){
-          var dots = el("span","dots");
-          names.concat([PERM_NAME]).forEach(function(n){
+          // seulement qui est de garde : initiales color\u00e9es (rouge JN, orange J, bleu N)
+          var gw = el("span","gw");
+          names.forEach(function(n){
             var k = state.entries[entryKey(n, dIso)];
-            if (k){ var dt = el("i",""); dt.style.background = COLOR[k] || "#999"; dt.title = n + " : " + k; dots.appendChild(dt); }
+            if (k === "JN" || k === "J" || k === "N"){ var g = el("b","g g-" + k.toLowerCase()); g.textContent = ini[n] + (k === "JN" ? "" : k === "J" ? "\u2009j" : "\u2009n"); g.title = n + " : " + (k === "JN" ? "garde 24h" : k === "J" ? "jour" : "nuit"); gw.appendChild(g); }
           });
-          c.appendChild(dots);
+          var kp = state.entries[entryKey(PERM_NAME, dIso)];
+          if (kp === "JN" || kp === "J" || kp === "N"){
+            var pw = (state.permWho || {})[dIso];
+            var gp = el("b","g g-perm"); gp.textContent = pw ? permInitials(pw) : "Perm"; gp.title = "Permanent" + (pw ? " : " + pw : ""); gw.appendChild(gp);
+          }
+          c.appendChild(gw);
         } else {
           var k = state.entries[entryKey(who, dIso)];
           if (k){
@@ -3916,6 +3939,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       })(cd);
     }
     w.appendChild(cal);
+    if (who === "__all"){
+      var key = el("div","m-cal-key");
+      key.innerHTML = '<span class="g g-jn">JN</span> 24h <span class="g g-j">j</span> jour <span class="g g-n">n</span> nuit <span class="g g-perm">MP</span> perm.<br>'
+        + names.map(function(n){ return "<b>" + escapeHtml(ini[n]) + "</b> " + escapeHtml(n); }).join(" \u00b7 ");
+      w.appendChild(key);
+    }
     var calHint = el("div","m-cal-hint"); calHint.textContent = (isPhoneEditCode() && who !== "__all" && who !== PERM_NAME) ? "Toucher un jour, puis le jour dans la liste ↓ pour poser D ou P" : "Toucher un jour pour voir le détail ↓"; w.appendChild(calHint);
 
     if (who === "__all"){
