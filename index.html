@@ -357,6 +357,11 @@
   .g { display: inline-block; min-width: 26px; padding: 1px 3px; border-radius: 5px; font-size: 11px; font-weight: 800; line-height: 14px; color: #fff; text-align: center; box-sizing: border-box; max-width: 100%; overflow: hidden; white-space: nowrap; }
   .g.g-jn { background: #C8432F; } .g.g-j { background: #C97A1E; } .g.g-n { background: #4C5FA6; color: #fff; }
   .g.g-perm { background: #fff; color: #2D4EA2; border: 1.5px solid #4C7BD9; line-height: 12px; }
+  .g.g-p { background: var(--green); color: #fff; } .g.g-d { background: #E8C93D; color: #5B2A10; }
+  .m-view { display: flex; margin: 0 0 10px; border: 2px solid #5B6FA8; border-radius: 12px; overflow: hidden; background: var(--panel); }
+  .m-view button { flex: 1; height: 44px; border: none; background: transparent; font: inherit; font-size: 15px; font-weight: 800; color: #3B4C80; cursor: pointer; }
+  .m-view button + button { border-left: 2px solid #5B6FA8; }
+  .m-view button.on { background: #5B6FA8; color: #fff; }
   .m-cal-key { font-size: 12px; color: var(--muted); text-align: center; margin: 8px 0 0; line-height: 1.9; }
   .m-cal-key .g { min-width: 22px; margin-left: 6px; }
   .m-cal-key b { color: var(--text); }
@@ -473,9 +478,11 @@
   .cell.anchor-pending::after {
     content: ""; position: absolute; inset: 1px; border: 2px dashed var(--text); border-radius: 3px; pointer-events: none;
   }
-  .stats-row td { color: var(--muted); font-size: 11.5px; font-weight: 700; background: var(--panel-2); height: 30px; }
+  table.cal tr.stats-row td { color: var(--muted); font-size: 10.5px; font-weight: 700; background: var(--panel-2); height: 20px; padding-top: 0; padding-bottom: 0; line-height: 1.1; }
   .stats-row td.stat-over { box-shadow: inset 0 0 0 2px var(--coral); color: var(--coral); }
-  .rl-stats { float: right; margin-right: 8px; font-size: 11px; font-weight: 700; color: var(--muted); font-style: normal; }
+  /* colonnes fixes : G, R, P, Rep, SF restent alignés d'une ligne à l'autre */
+  .rl-stats { display: grid; grid-template-columns: 40px 34px 34px 48px 44px; column-gap: 4px; width: max-content; margin: 2px 0 0 auto; text-align: right; font-size: 11px; font-weight: 700; color: var(--muted); font-style: normal; }
+  .rl-stats > span { white-space: nowrap; }
   .rl-stats .g { color: var(--coral); }
   .rl-stats .p { color: var(--green); }
   .rl-stats .r { color: #C0563F; }
@@ -572,6 +579,9 @@
   .zone-bar.start.end { width: calc(100% - 4px); }
 
   /* ---------- annotations ---------- */
+  .notes-filter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 10px; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .notes-filter button { font: inherit; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-strong, #ccc); background: var(--panel, #fff); color: var(--text, #222); cursor: pointer; }
+  .notes-filter button.on { background: #5B6FA8; border-color: #5B6FA8; color: #fff; }
   .note-ico {
     position: absolute; top: 1px; right: 1px; font-size: 10.5px; line-height: 1; pointer-events: none;
     background: rgba(255,255,255,0.92); border-radius: 4px; padding: 1px 1px;
@@ -594,6 +604,24 @@
   .gauge-reliq.none { color: var(--muted); }
   .gauge-reliq.lost { color: #A33A26; font-weight: 700; }
   table.cal td.cell.before-arrive:not([style*="background"]) { background: repeating-linear-gradient(45deg, #FFFFFF 0 5px, #EEF1F6 5px 10px); }
+  .export-opts { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 2px; }
+  .sync-bn { margin: 8px 0; padding: 8px 12px; border-radius: 8px; font-weight: 700; font-size: 13.5px; }
+  .sync-bn.ok { background: #E3F2E8; color: #1F6B3A; } .sync-bn.warn { background: #FDF0DC; color: #8A5300; } .sync-bn.err { background: #FBE3DF; color: #A33A26; }
+  .codekey { margin-top: 10px; border: 1px dashed #C9CFD8; border-radius: 10px; padding: 10px 12px; background: var(--panel-2); }
+  .codekey .ck-h { font-weight: 800; font-size: 13.5px; margin-bottom: 6px; } .codekey .ck-h span { font-weight: 400; color: var(--muted); font-size: 12px; }
+  .codebox { width: 100%; box-sizing: border-box; font-family: monospace; font-size: 11px; resize: none; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: #fff; }
+  .acc-warn b { color: var(--text); }
+  .acc-pdf { align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .acc-choice { display: block; width: 100%; height: auto; white-space: normal; text-align: left; padding: 12px; margin: 8px 0 0; line-height: 1.35; }
+  .acc-choice b { display: block; font-size: 15px; } .acc-choice span { font-weight: 400; font-size: 13px; }
+  .phone-mode { align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .phone-mode .metric-chip { width: auto; padding: 0 12px; }
+  .btn.danger { color: #A33A26; border-color: #EDB3A9; }
+  .plan-outs { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 4px; }
+  .plan-out { display: block; text-align: left; border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 9px 12px; cursor: pointer; font: inherit; }
+  .plan-out:hover { border-color: #E08A2A; background: #FBE3C4; }
+  .plan-out b { display: block; font-size: 15px; color: var(--text); }
+  .plan-out span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 1px; }
   .gauge-reliq.obj.ok { color: #2E7D4A; }
   .gauge-reliq.obj.late { color: #C0392B; font-weight: 600; }
   .note-ico .note-count { display: inline-block; margin-left: 1px; min-width: 11px; padding: 0 2px; border-radius: 6px; background: #2C3440; color: #fff;
@@ -755,6 +783,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     fetePrev: {},   // prévisions Noël / Nouvel An : { "Agent|2027|noel": "GARDE" }
     permNames: DEFAULT_PERM_NAMES.slice(),  // noms des permanents (Paramètres > Équipe)
     permWho: {},    // quel permanent, jour par jour : { "2027-01-12": "Martin D." }
+    roLink: "",             // lien Lecteur (clé en lecture seule)
+    phoneMode: "dp",        // QR affiché à tous : "dp" (D et P) ou "ro" (lecteur)
     mobileLink: "",         // lien de consultation téléphone (avec la clé de lecture), affiché en QR code
     reliqDeadline: "03-31", // date limite d'utilisation des reliquats de l'année précédente (MM-JJ)
     reliqMax: null,         // nombre maximum de jours reportables (null = sans limite)
@@ -1311,6 +1341,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (data.sfWeekend !== undefined) state.sfWeekend = data.sfWeekend;
     if (data.sfWePer !== undefined) state.sfWePer = data.sfWePer;
     if (data.sfWeCredit !== undefined) state.sfWeCredit = data.sfWeCredit;
+    if (data.roLink !== undefined) state.roLink = data.roLink;
+    if (data.phoneMode !== undefined) state.phoneMode = data.phoneMode;
   }
   function normalizeState(){
     // ancienne liste d'exemple (6 agents) jamais modifiée et jamais utilisée : on passe à la vraie équipe
@@ -1338,7 +1370,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   // ---------- « document » du planning : sert à fusionner les modifications de plusieurs PC ----------
-  var DOC_FIELDS = ["people","holidays","school","startYear","zonesShown","adminCode","quorumWeekday","quorumWeekend","lockP","fetePrev","permNames","permWho","alertAck","reliqDeadline","reliqMax","mobileLink","sfPer","sfMinus","sfWeekend","sfWePer","sfWeCredit"];
+  var DOC_FIELDS = ["people","holidays","school","startYear","zonesShown","adminCode","quorumWeekday","quorumWeekend","lockP","fetePrev","permNames","permWho","alertAck","reliqDeadline","reliqMax","mobileLink","sfPer","sfMinus","sfWeekend","sfWePer","sfWeCredit","roLink","phoneMode"];
   function clone(x){ return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
   function stableStringify(x){
     if (x === null || typeof x !== "object") return JSON.stringify(x === undefined ? null : x);
@@ -1567,7 +1599,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return makeSyncCode(masterKey, binId);
   }
   // Rejoindre un code (GitHub ou jsonbin). Les modifications de ce PC pas encore envoyées sont gardées.
+  // code coll\u00e9 : on accepte aussi le lien complet (\u2026#code=\u2026) et, sur PC, le code du QR t\u00e9l\u00e9phone (m\u00eame cl\u00e9 d'\u00e9criture)
+  function normalizeJoinCode(code){
+    code = String(code || "").trim();
+    var m = /[#&]code=([^&\s]+)/.exec(code);
+    if (m){ try { code = decodeURIComponent(m[1]); } catch(e){ code = m[1]; } }
+    var p = parseSyncCode(code);
+    if (p.ok && p.kind === "github" && p.dp && !WEB_CONSULT_ONLY && !window.matchMedia("(max-width: 820px)").matches) code = makeGithubCode(p.token, p.repo, p.path, false, false);
+    return code;
+  }
+  function recoverableCode(){
+    var c = "";
+    try { var m = /[#&]code=([^&\s]+)/.exec(state.mobileLink || ""); if (m){ var p = parseSyncCode(decodeURIComponent(m[1])); if (p.ok && p.kind === "github" && p.dp) c = makeGithubCode(p.token, p.repo, p.path, false, false); } } catch(e){}
+    return c;
+  }
   async function joinSyncCode(code){
+    code = normalizeJoinCode(code);
     var p = parseSyncCode(code);
     if (!p.ok) throw new Error("Code incomplet ou mal copié. Recopiez-le en entier (un seul bloc de caractères).");
     var remoteDoc = docFromData(await onlineSyncGet(code));
@@ -1848,6 +1895,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   // ---------- rendering ----------
   var rendering = false, renderAgain = false;
+  var SCROLL_KEEP = [".panel", ".hist-scroll", ".hist-recap", ".perm-list", ".set-body", ".set-nav", ".m-scroll", ".modal"];
   function render(){
     if (rendering){ renderAgain = true; return; }
     rendering = true; permCache = {};
@@ -1855,7 +1903,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       // valide d'abord le champ en cours de saisie (son « change » peut lui-même demander un rendu)
       var ae = document.activeElement;
       if (ae && ae !== document.body && root.contains(ae) && typeof ae.blur === "function") ae.blur();
-      renderNow();
+      // garder la position : la page et les zones qui d\u00e9filent restent o\u00f9 elles \u00e9taient apr\u00e8s un clic
+      var sx = window.scrollX, sy = window.scrollY, inner = [];
+      SCROLL_KEEP.forEach(function(sel){
+        Array.prototype.forEach.call(root.querySelectorAll(sel), function(n, i){ if (n.scrollTop || n.scrollLeft) inner.push([sel, i, n.scrollLeft, n.scrollTop]); });
+      });
+      contentEl.style.minHeight = contentEl.offsetHeight + "px"; // \u00e9vite que la page se \u00ab vide \u00bb et remonte pendant la reconstruction
+      try { renderNow(); } finally { contentEl.style.minHeight = ""; }
+      inner.forEach(function(r){ var n = root.querySelectorAll(r[0])[r[1]]; if (n){ n.scrollLeft = r[2]; n.scrollTop = r[3]; } });
+      if (window.scrollX !== sx || window.scrollY !== sy) window.scrollTo(sx, sy);
     } finally { rendering = false; }
     if (renderAgain){ renderAgain = false; render(); }
   }
@@ -1885,7 +1941,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     function alertGroup(type, list, cfg){
       var open = [], acked = [];
       list.forEach(function(o){ (isAcked(type, o.date, cfg.sig(o)) ? acked : open).push(o); });
-      acked.forEach(function(o){ ackedAll.push({type: type, o: o, cfg: cfg}); });
+      // alertes acquitt\u00e9es dont la date est pass\u00e9e : plus rien \u00e0 afficher (la pastille \u00ab acquitt\u00e9es \u00bb dispara\u00eet d'elle-m\u00eame)
+      var todayAck = localIsoFromDate(new Date());
+      acked.forEach(function(o){ if (o.date >= todayAck) ackedAll.push({type: type, o: o, cfg: cfg}); });
       if (!open.length) return;
       var wrap = el("div","alert-wrap");
       var pill = el("div","status-pill alert-pill");
@@ -1933,6 +1991,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       txt: function(o){ return o.who.join(", "); },
       who: function(o){ return fmt1(o.eq) + " JN éq."; }
     });
+    // rappels de garde / réserve acquittés : pastille verte comme les autres alertes (disparaît après la date)
+    var rappelSig = function(n){ return n.text + "|" + noteMissing(n).join(","); };
+    var rappelTodayAck = localIsoFromDate(new Date());
+    pendingNoteAlerts().forEach(function(n){
+      if (isAcked("RAPPEL", n.date, rappelSig(n)) && n.date >= rappelTodayAck)
+        ackedAll.push({type: "RAPPEL", o: {date: n.date}, cfg: {itemIco: n.icon || "\ud83d\udccc", txt: function(){ return n.text; }}});
+    });
     if (ackedAll.length){
       var kWrap = el("div","alert-wrap");
       var kPill = el("div","status-pill ack-pill");
@@ -1956,7 +2021,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var ackWrapLater = kWrap;   // ajoutée après toutes les alertes (voir plus bas)
     }
 
-    var pending = pendingNoteAlerts();
+    var pending = pendingNoteAlerts().filter(function(n){ return !isAcked("RAPPEL", n.date, rappelSig(n)); });
     if (pending.length){
       var alertWrap = el("div","alert-wrap");
       var alertPill = el("div","status-pill alert-pill");
@@ -1974,6 +2039,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var tx = el("span","ai-txt"); tx.textContent = n.text;
         var wh = el("span","ai-who"); wh.textContent = noteMissing(n).join(", ");
         it.appendChild(ic); it.appendChild(dt); it.appendChild(tx); it.appendChild(wh);
+        var rab = document.createElement("button"); rab.type = "button"; rab.className = "ack-btn"; rab.textContent = "✔ Acquitter";
+        rab.title = "C'est voulu : retirer ce rappel du haut de page. Il reviendra si la situation de ce jour change.";
+        rab.onclick = function(ev){ ev.stopPropagation(); setAck("RAPPEL", n.date, rappelSig(n)); };
+        it.appendChild(rab);
         it.onclick = function(ev){ ev.stopPropagation(); goToDate(n.date); };
         pop.appendChild(it);
       });
@@ -2022,10 +2091,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       metricBar.appendChild(chip);
     });
     var expBtn = document.createElement("button"); expBtn.type = "button"; expBtn.className = "btn export-btn fixed";
-    expBtn.textContent = "\ud83d\udcc4 Exporter en PDF";
-    var expKind = curMetric === "GW" ? "G" : (curMetric === "RES" ? "RES" : (curMetric === "P" ? "P" : null));
-    if (expKind){ expBtn.title = "Exporter " + (expKind === "G" ? "les gardes" : (expKind === "RES" ? "les r\u00e9serves" : "les permissions")) + " par agent (PDF ou impression)"; expBtn.onclick = function(){ state.exportOpen = expKind; render(); }; }
-    else { expBtn.style.visibility = "hidden"; }
+    expBtn.textContent = "\u21e7 Exporter";
+    var expKind = curMetric === "GW" ? "G" : (curMetric === "RES" ? "RES" : (curMetric === "P" ? "P" : "PLAN"));
+    expBtn.title = "Exporter le planning, les gardes, les r\u00e9serves ou les permissions (image, PDF ou impression)";
+    expBtn.onclick = function(){ state.exportOpen = expKind; render(); };
     var mHint = el("span","tool-hint");
     mHint.textContent = curMetric === "HIST" ? "Gardes des jours de fête, année par année."
       : (curMetric === "P" ? "Jours de permission posés sur l'année " + state.startYear + "."
@@ -2413,7 +2482,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   var RANK_SOLLICITE = { iconMax:"🔴", max:"Le plus sollicité", iconMin:"🔵", min:"Le moins sollicité" };
   function exportButton(kind){
-    var ex = document.createElement("button"); ex.type = "button"; ex.className = "btn export-btn"; ex.textContent = "\ud83d\udcc4 Exporter en PDF";
+    var ex = document.createElement("button"); ex.type = "button"; ex.className = "btn export-btn"; ex.textContent = "\u21e7 Exporter";
     ex.title = "Liste par agent, pr\u00eate \u00e0 enregistrer en PDF ou imprimer";
     ex.onclick = function(ev){ ev.stopPropagation(); state.exportOpen = kind; render(); };
     return ex;
@@ -2924,11 +2993,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         else if (mk === "") mRep++;
       }
       var rlStats = document.createElement("span"); rlStats.className = "rl-stats";
-      rlStats.innerHTML = '<span class="g">G ' + fmt1(mG) + '</span> \u00b7 <span class="r">R ' + mR + '</span> \u00b7 <span class="p">P ' + mP + '</span> \u00b7 Rep ' + mRep + (mSF ? ' \u00b7 <span class="sf">SF ' + mSF + '</span>' : '');
+      // Permanents : seulement les gardes ; les autres lignes gardent leurs colonnes fixes (G, R, P, Rep, SF)
+      rlStats.innerHTML = '<span class="g">G ' + fmt1(mG) + '</span>'
+        + (person.permanent ? '<span></span><span></span><span></span><span></span>'
+          : '<span class="r">R ' + mR + '</span><span class="p">P ' + mP + '</span><span class="rep">Rep ' + mRep + '</span>' + (mSF ? '<span class="sf">SF ' + mSF + '</span>' : '<span></span>'));
       var rlName = document.createElement("span");
       if (person.permanent){ rlName.className = "perm-tag"; rlName.textContent = "\ud83d\udc65 Permanents"; }
       else rlName.textContent = person.name;
-      label.appendChild(rlStats); label.appendChild(rlName);
+      label.appendChild(rlName); label.appendChild(rlStats);
       label.title = person.name + " \u2014 ce mois : " + fmt1(mG) + " garde(s) en \u00e9quivalent JN, " + mR + " r\u00e9serve(s), " + mP + " jour(s) de permission, " + mRep + " jour(s) de repos (cases vides)"
         + (person.permanent ? "\nColl\u00e8gues permanents : compt\u00e9s dans les lignes du bas, mais pas dans les jauges, quotas, quorum ni classements." : "");
       if (state.activePerson === person.name) label.style.color = "var(--amber)";
@@ -3171,7 +3243,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var b = document.createElement("button"); b.type = "button"; b.className = "set-tab" + (state.settingsTab === t.k ? " on" : "");
       var bt = el("span","st-t"); bt.textContent = t.t; var bd = el("span","st-d"); bd.textContent = t.d;
       b.appendChild(bt); b.appendChild(bd);
-      b.onclick = function(){ state.settingsTab = t.k; render(); };
+      b.onclick = function(){
+        // nouvel onglet : on repart en haut (sinon l'onglet s'ouvrait \u00e0 la hauteur o\u00f9 l'on \u00e9tait dans le pr\u00e9c\u00e9dent)
+        if (state.settingsTab !== t.k){ var sb = document.querySelector(".set-body"); if (sb) sb.scrollTop = 0; }
+        state.settingsTab = t.k; render();
+      };
       nav.appendChild(b);
       panes[t.k] = el("div","set-pane");
       if (state.settingsTab !== t.k) panes[t.k].style.display = "none";
@@ -3420,34 +3496,64 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     quorumRow.appendChild(wdLabel); quorumRow.appendChild(wdInput); quorumRow.appendChild(weLabel); quorumRow.appendChild(weInput);
     box.appendChild(quorumRow);
 
-    // ---- synchronisation en ligne (cr\u00e9ation, r\u00e9serv\u00e9e admin) ----
-    sec("sync", "Synchronisation en ligne");
+    // ---- synchronisation en ligne : même organisation que Gestion CS (cartes par type d'accès) ----
     if (syncCode){
       var kindNow = parseSyncCode(syncCode).kind;
-      var syncActiveDesc = el("div","modal-sub");
-      syncActiveDesc.textContent = "Synchronisation active sur cet appareil — service : " + syncServiceName() + (kindNow === "github" ? " (gratuit, sans limite d'échanges, historique de chaque enregistrement)." : ".");
-      box.appendChild(syncActiveDesc);
-      var codeRow = el("div","modal-row");
-      var codeInput = document.createElement("input"); codeInput.type="text"; codeInput.value = syncCode; codeInput.readOnly = true;
-      codeInput.style.flex = "1"; codeInput.style.fontFamily = "monospace"; codeInput.style.fontSize = "11px";
-      var copyBtn = document.createElement("button"); copyBtn.className="btn";
-      copyBtn.textContent = "Copier le code";
-      copyBtn.onclick = function(){ copyText(syncCode, codeInput); };
-      codeRow.appendChild(codeInput); codeRow.appendChild(copyBtn);
-      box.appendChild(codeRow);
-      var syncHint = el("div","modal-sub");
-      syncHint.textContent = "Donnez ce code à vos collègues : ils cliquent sur « Synchronisation en ligne » sur la page principale, puis « Rejoindre », et collent ce code. Gardez-le pour vous : il donne accès au planning.";
-      box.appendChild(syncHint);
-      if (kindNow === "github" && !isReadOnlyCode()){ buildPhoneCard(); buildPublishCard(); }
+      if (kindNow === "github" && !isReadOnlyCode()){
+        try { buildSyncCards(); }
+        catch(e){
+          // au lieu d'un onglet vide : on affiche l'erreur et le code, pour pouvoir continuer
+          sec("sync", "\u26a0 Affichage incomplet");
+          var er = el("div","sync-bn err"); er.textContent = "Erreur : " + (e && e.message ? e.message : e) + " \u2014 envoie une capture de ce message."; box.appendChild(er);
+          var er2 = el("div","modal-sub"); er2.style.fontFamily = "monospace"; er2.style.fontSize = "11px"; er2.textContent = String(e && e.stack || "").split("\n").slice(0, 4).join(" | "); box.appendChild(er2);
+          var crow = el("div","modal-row");
+          var cin = document.createElement("input"); cin.type = "text"; cin.readOnly = true; cin.value = syncCode; cin.style.flex = "1"; cin.style.fontFamily = "monospace"; cin.style.fontSize = "11px";
+          var cbt = document.createElement("button"); cbt.className = "btn"; cbt.textContent = "Copier le code"; cbt.onclick = function(){ copyText(syncCode, cin); };
+          crow.appendChild(cin); crow.appendChild(cbt); box.appendChild(crow);
+        }
+        // si rien ne s'est affich\u00e9 (cas inexpliqu\u00e9), on le dit au lieu de laisser vide
+        if (!panes.sync.children.length){ sec("sync", "\u26a0 Rien \u00e0 afficher"); var em = el("div","modal-sub"); em.textContent = "L'onglet n'a rien construit : envoie une capture."; box.appendChild(em); }
+      }
+      else {
+        sec("sync", "Synchronisation en ligne");
+        var syncActiveDesc = el("div","modal-sub");
+        syncActiveDesc.textContent = "Synchronisation active sur cet appareil — service : " + syncServiceName() + ".";
+        box.appendChild(syncActiveDesc);
+        var codeRow = el("div","modal-row");
+        var codeInput = document.createElement("input"); codeInput.type="text"; codeInput.value = syncCode; codeInput.readOnly = true;
+        codeInput.style.flex = "1"; codeInput.style.fontFamily = "monospace"; codeInput.style.fontSize = "11px";
+        var copyBtn = document.createElement("button"); copyBtn.className="btn"; copyBtn.textContent = "Copier le code";
+        copyBtn.onclick = function(){ copyText(syncCode, codeInput); };
+        codeRow.appendChild(codeInput); codeRow.appendChild(copyBtn); box.appendChild(codeRow);
+      }
       if (kindNow === "jsonbin"){
         sec("sync", "⬆ Passer à GitHub (recommandé)", "Le compte gratuit jsonbin.io n'offre que 10 000 échanges au total : une fois épuisés, la synchronisation s'arrête. GitHub est gratuit et sans limite. Le planning actuel (gardes, permissions, annotations, réglages) est transféré automatiquement ; les PC encore sur l'ancien code seront prévenus qu'il faut le nouveau.");
         githubForm(box, "Transférer vers GitHub");
       }
     } else {
+      // pas encore connect\u00e9 : cr\u00e9er la synchronisation (1er PC) ou rejoindre celle de l'\u00e9quipe
+      sec("sync", "\ud83c\udf10 Cr\u00e9er la synchronisation (1er PC, une seule fois)");
       var syncDesc = el("div","modal-sub");
       syncDesc.textContent = "Crée un espace partagé pour toute l'équipe sur GitHub (gratuit, sans limite d'échanges). Si un collègue l'a déjà créé, utilisez plutôt « Synchronisation en ligne » → « Rejoindre » sur la page principale avec son code.";
       box.appendChild(syncDesc);
       githubForm(box, "Créer la synchronisation");
+      sec("sync", "\ud83d\udd11 Rejoindre la synchronisation de l'\u00e9quipe", "Elle existe d\u00e9j\u00e0 ? Collez le code de l'\u00e9quipe, ou le lien du QR code t\u00e9l\u00e9phone, puis \u00ab Rejoindre \u00bb.");
+      var jr = el("div","modal-row");
+      var ji = document.createElement("input"); ji.type = "text"; ji.placeholder = "Coller le code ou le lien ici"; ji.style.flex = "1";
+      var jb = document.createElement("button"); jb.className = "btn primary"; jb.textContent = "Rejoindre";
+      jb.onclick = async function(){
+        var c = ji.value.trim(); if (!c){ showToast("Collez d'abord le code.", true); return; }
+        jb.disabled = true; jb.textContent = "V\u00e9rification\u2026";
+        try { await joinSyncCode(c); showToast("\u2714 Synchronisation rejointe."); render(); }
+        catch(e){ jb.disabled = false; jb.textContent = "Rejoindre"; showToast("\u26a0 " + e.message, true); }
+      };
+      jr.appendChild(ji); jr.appendChild(jb); box.appendChild(jr);
+      var rec0 = recoverableCode();
+      if (rec0){
+        var rb0 = document.createElement("button"); rb0.className = "btn"; rb0.textContent = "\u21ba Reconnecter ce PC (code retrouv\u00e9 dans sa m\u00e9moire)";
+        rb0.onclick = async function(){ try { await joinSyncCode(rec0); showToast("\u2714 PC reconnect\u00e9."); render(); } catch(e){ showToast("\u26a0 " + e.message, true); } };
+        var rr0 = el("div","modal-row"); rr0.appendChild(rb0); box.appendChild(rr0);
+      }
     }
 
     function buildPublishCard(){
@@ -3497,95 +3603,185 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         pub.disabled = false; pub.textContent = "\ud83d\udce4 Publier la version t\u00e9l\u00e9phone";
       };
     }
-    function buildPhoneCard(){
+    function syncCodeOf(link){ var m = /#code=([^&]+)/.exec(link || ""); try { return m ? decodeURIComponent(m[1]) : ""; } catch(e){ return ""; } }
+    function buildSyncCards(){
       var gp = parseSyncCode(syncCode);
-      sec("sync", "\u2699 R\u00e9glage administrateur \u2014 consultation sur t\u00e9l\u00e9phone", "Les collègues voient le planning sur leur téléphone, sans pouvoir le modifier. Il faut une clé GitHub en lecture seule et la page mise en ligne sur GitHub Pages (étapes ci-dessous). Ensuite, chacun scanne le QR code une seule fois.");
-      var saved = {}; try { saved = JSON.parse(localStorage.getItem(MOBILE_KEY) || "{}"); } catch(e){}
-      var help = el("div","gh-help");
-      help.innerHTML = "<b>À faire une seule fois :</b><ol>"
-        + "<li>Clé en lecture seule : <b>github.com/settings/personal-access-tokens/new</b> → nom <i>planning-lecture</i>, <i>No expiration</i>, <i>Only select repositories</i> → <b>" + escapeHtml(gp.repo) + "</b>, Permissions → <b>Contents : Read-only</b>.</li>"
-        + "<li>Page en ligne : créer un dépôt <b>public</b> nommé <i>planning-para-web</i>, y déposer le fichier <b>index.html</b> fourni (<i>Add file → Upload files</i>), puis <i>Settings → Pages → Branch : main → Save</i>. Ce fichier ne contient aucune donnée.</li>"
-        + "<li>Remplir ci-dessous et cliquer sur « Générer le QR code ».</li></ol>";
-      box.appendChild(help);
-      var r1 = el("div","modal-row");
-      var urlIn = document.createElement("input"); urlIn.type = "text"; urlIn.style.flex = "1";
-      urlIn.placeholder = "Adresse de la page téléphone"; urlIn.value = saved.url || ("https://" + gp.repo.split("/")[0].toLowerCase() + ".github.io/planning-para-web/");
-      r1.appendChild(urlIn); box.appendChild(r1);
-      var r2 = el("div","modal-row");
-      var tokIn = document.createElement("input"); tokIn.type = "password"; tokIn.style.flex = "1"; tokIn.autocomplete = "off";
-      tokIn.placeholder = "Clé GitHub en LECTURE SEULE (github_pat_…)"; tokIn.value = saved.t || "";
-      var gen = document.createElement("button"); gen.className = "btn primary"; gen.textContent = "Générer le QR code";
-      r2.appendChild(tokIn); r2.appendChild(gen); box.appendChild(r2);
-      var r3 = el("label","modal-row"); r3.style.cursor = "pointer";
-      var dpCb = document.createElement("input"); dpCb.type = "checkbox"; dpCb.checked = state.mobileLink ? mobileLinkIsDp() : !!saved.dp;
-      var dpL = document.createElement("span");
-      dpL.innerHTML = "<b>Autoriser les d\u00e9sid\u00e9ratas (D) et permissions (P) depuis le t\u00e9l\u00e9phone</b> \u2014 chacun sur sa ligne, P refus\u00e9es si verrouill\u00e9es. Utilise la cl\u00e9 d'\u00e9criture (pas besoin de la cl\u00e9 en lecture seule) : le QR code permet alors d'\u00e9crire dans le planning, gardez-le dans l'\u00e9quipe.";
-      r3.appendChild(dpCb); r3.appendChild(dpL); box.appendChild(r3);
-      var modeLine = el("div","modal-sub"); modeLine.style.margin = "2px 0 8px 26px";
-      function showMode(){
-        modeLine.innerHTML = !state.mobileLink ? "Aucun QR code pour l'instant."
-          : (mobileLinkIsDp() ? "<b style='color:#2E7D4A'>\u2714 QR code actuel : D et P autoris\u00e9s depuis le t\u00e9l\u00e9phone.</b>" : "<b>QR code actuel : consultation seule.</b>");
-      }
-      box.appendChild(modeLine); showMode();
-      function applyTokField(){ tokIn.disabled = dpCb.checked; tokIn.placeholder = dpCb.checked ? "(cl\u00e9 d'\u00e9criture de la synchronisation utilis\u00e9e)" : "Cl\u00e9 GitHub en LECTURE SEULE (github_pat_\u2026)"; }
-      applyTokField();
-      dpCb.onchange = async function(){
-        applyTokField();
-        var sv = {}; try { sv = JSON.parse(localStorage.getItem(MOBILE_KEY) || "{}"); } catch(e){}
-        sv.dp = dpCb.checked; try { localStorage.setItem(MOBILE_KEY, JSON.stringify(sv)); } catch(e){}
-        var url = urlIn.value.trim();
-        if (!/^https:\/\//.test(url)) return;
-        // le QR code est mis \u00e0 jour tout de suite
-        if (dpCb.checked){
-          state.mobileLink = url.replace(/#.*$/, "") + "#code=" + encodeURIComponent(makeGithubCode(gp.token, gp.repo, gp.path, false, true));
-          save(); showMode(); showToast("\u2714 QR code mis \u00e0 jour : D et P autoris\u00e9s depuis le t\u00e9l\u00e9phone. Les gars doivent le rescanner.");
-        } else if ((sv.t || tokIn.value.trim()).length >= 20 && (sv.t || tokIn.value.trim()) !== gp.token){
-          state.mobileLink = url.replace(/#.*$/, "") + "#code=" + encodeURIComponent(makeGithubCode(sv.t || tokIn.value.trim(), gp.repo, gp.path, true));
-          save(); showMode(); showToast("QR code remis en consultation seule. Les gars doivent le rescanner.");
-        } else {
-          showMode(); showToast("Pour revenir en consultation seule : collez la cl\u00e9 en lecture seule puis cliquez sur \u00ab G\u00e9n\u00e9rer le QR code \u00bb.", true);
-        }
+      var pageBase = (state.mobileLink || "").replace(/#.*$/, "") || ("https://" + gp.repo.split("/")[0].toLowerCase() + ".github.io/planning-para-web/");
+      // ancien réglage : clé de lecture gardée seulement sur ce PC -> code Lecteur partagé
+      if (!state.roLink){ try { var sv0 = JSON.parse(localStorage.getItem(MOBILE_KEY) || "{}"); if (sv0.t && sv0.t.length >= 20 && sv0.t !== gp.token){ state.roLink = pageBase + "#code=" + encodeURIComponent(makeGithubCode(sv0.t, gp.repo, gp.path, true)); save(); } } catch(e){} }
+      var dpLink = pageBase + "#code=" + encodeURIComponent(makeGithubCode(gp.token, gp.repo, gp.path, false, true));
+      var roLink = state.roLink ? pageBase + "#code=" + encodeURIComponent(syncCodeOf(state.roLink)) : "";
+      // le QR affiché à tous (bouton « Synchronisation en ligne ») suit le choix du mode téléphone
+      var wantMobile = (state.phoneMode === "ro" && roLink) ? roLink : dpLink;
+      if (state.mobileLink !== wantMobile){ state.mobileLink = wantMobile; save(); }
+
+      // A. état
+      sec("sync", "🌐 Synchronisation en ligne (GitHub)");
+      var dep = el("div","modal-sub"); dep.innerHTML = "Dépôt : <b>" + escapeHtml(gp.repo) + "</b>"; box.appendChild(dep);
+      var bn = el("div","sync-bn " + (lastSyncOk === false ? "err" : isDirty ? "warn" : "ok"));
+      bn.textContent = lastSyncOk === false ? "⚠ Hors ligne ou erreur : les modifications sont gardées et partiront au retour d'internet."
+        : isDirty ? "Modifications en attente d'envoi…" : "✔ Synchronisé" + (lastFetchAt ? " à " + new Date(lastFetchAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "");
+      box.appendChild(bn);
+      var tb = el("div","modal-row");
+      var now = document.createElement("button"); now.className = "btn primary"; now.textContent = "Synchroniser maintenant";
+      now.onclick = function(){ flushOnlineSync(false).then(function(){ showToast(lastSyncOk === false ? "⚠ Synchronisation impossible pour le moment." : "✔ Synchronisé."); render(); }); };
+      var off = document.createElement("button"); off.className = "btn danger"; off.textContent = "Se déconnecter";
+      off.onclick = function(){
+        if (!confirm("Se déconnecter sur ce PC ?\nLes données restent sur ce PC, mais ne seront plus synchronisées.")) return;
+        setSyncCode(null); syncCode = null; lastSyncOk = null; lastSyncError = null; setSyncBase(null);
+        showToast("Synchronisation désactivée sur ce PC"); render();
       };
-      var out = el("div",""); box.appendChild(out);
-      function show(code, url){
-        out.innerHTML = "";
-        var link = url.replace(/#.*$/, "") + "#code=" + encodeURIComponent(code);
-        var wrapQ = el("div","ro-qr");
-        var q = el("div","qr");
-        try { var qr = qrcode(0, "M"); qr.addData(link); qr.make(); q.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
-        catch(e){ q.textContent = "QR code impossible : " + e.message; }
-        wrapQ.appendChild(q);
-        var txt = el("div","modal-sub");
-        txt.innerHTML = "<b>Sur le téléphone :</b> ouvrir l'appareil photo, viser le QR code et toucher le lien. Le planning s'affiche en consultation.<br>Ensuite, dans le navigateur du téléphone : menu → <b>Ajouter à l'écran d'accueil</b> pour l'avoir comme une appli.<br><br>Le lien contient la clé de lecture : donnez-le seulement aux collègues.";
-        var cp = document.createElement("button"); cp.className = "btn"; cp.textContent = "Copier le lien";
-        cp.onclick = function(){ copyText(link); };
-        txt.appendChild(document.createElement("br")); txt.appendChild(cp);
-        wrapQ.appendChild(txt);
-        out.appendChild(wrapQ);
+      tb.appendChild(now); tb.appendChild(off); box.appendChild(tb);
+
+      // carte d'accès générique
+      function accessCard(o){
+        sec("sync", o.title);
+        var w = el("div","modal-sub acc-warn"); w.innerHTML = o.warn; box.appendChild(w);
+        if (o.link){
+          var qb = el("div","ro-qr");
+          var q = el("div","qr");
+          try { var qq = qrcode(0, "M"); qq.addData(o.link); qq.make(); q.innerHTML = qq.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch(e){ q.textContent = "QR code impossible"; }
+          qb.appendChild(q);
+          var side = el("div","phone-steps"); side.innerHTML = o.steps; qb.appendChild(side);
+          box.appendChild(qb);
+        } else if (o.steps){ var st0 = el("div","phone-steps"); st0.innerHTML = o.steps; box.appendChild(st0); }
+        var pr0 = el("div","modal-row acc-pdf");
+        var pdf = document.createElement("button"); pdf.className = "btn primary"; pdf.textContent = "\u21e9 Exporter le PDF d'acc\u00e8s " + o.short;
+        pdf.onclick = function(){ accessAsk(o); };
+        var ph0 = el("span","modal-sub"); ph0.style.margin = "0"; ph0.textContent = (o.link ? "QR code + lien, " : "") + "avec ou sans le code (tu choisis \u00e0 l'export)";
+        pr0.appendChild(pdf); pr0.appendChild(ph0); box.appendChild(pr0);
+        var ck = el("div","codekey");
+        var hd = el("div","ck-h"); hd.innerHTML = o.keyTitle + " <span>" + o.keySub + "</span>"; ck.appendChild(hd);
+        var ta = document.createElement("textarea"); ta.className = "codebox"; ta.readOnly = true; ta.value = o.copyValue; ta.rows = 2; ck.appendChild(ta);
+        var row = el("div","modal-row");
+        var cp = document.createElement("button"); cp.className = "btn primary"; cp.textContent = o.copyLabel;
+        cp.onclick = function(){ copyText(o.copyValue, ta); };
+        row.appendChild(cp);
+        (o.extra || []).forEach(function(x){ row.appendChild(x); });
+        ck.appendChild(row);
+        box.appendChild(ck);
+        if (o.after) box.appendChild(o.after);
       }
-      gen.onclick = async function(){
-        var tok = tokIn.value.trim(), url = urlIn.value.trim(), dp = dpCb.checked;
-        if (!dp && tok.length < 20){ showToast("Collez la clé GitHub en lecture seule.", true); return; }
-        if (!dp && tok === gp.token){ showToast("⚠ C'est la clé d'écriture : créez une 2e clé en lecture seule (Contents : Read-only), ou cochez la case D / P.", true); return; }
-        if (!/^https:\/\//.test(url)){ showToast("Adresse de la page attendue (https://…)", true); return; }
-        gen.disabled = true; gen.textContent = "Vérification…";
-        var code = dp ? makeGithubCode(gp.token, gp.repo, gp.path, false, true) : makeGithubCode(tok, gp.repo, gp.path, true);
-        try {
-          await githubGet(parseSyncCode(code));
-          try { localStorage.setItem(MOBILE_KEY, JSON.stringify({ t: tok, url: url, dp: dp })); } catch(e){}
-          state.mobileLink = url.replace(/#.*$/, "") + "#code=" + encodeURIComponent(code);
-          save(); render();   // le QR code s'affiche en haut de l'onglet, sur tous les PC
-          return;
-        } catch(e){ showToast("⚠ " + e.message, true); }
-        gen.disabled = false; gen.textContent = "Générer le QR code";
-      };
-      if (state.mobileLink){
-        var note = el("div","modal-sub"); note.innerHTML = "\u2714 QR code en place (visible par tous dans le bouton \u00ab Synchronisation en ligne \u00bb en haut, sur tous les PC). Pour le refaire avec une autre cl\u00e9 ou une autre adresse, remplissez \u00e0 nouveau et cliquez sur \u00ab G\u00e9n\u00e9rer le QR code \u00bb.";
-        var rm = document.createElement("button"); rm.className = "btn"; rm.textContent = "Retirer le QR code"; rm.style.marginLeft = "8px";
-        rm.onclick = function(){ if (confirm("Retirer le QR code de consultation ?\n(Les t\u00e9l\u00e9phones d\u00e9j\u00e0 install\u00e9s continuent de fonctionner tant que la cl\u00e9 n'est pas supprim\u00e9e sur GitHub.)")){ state.mobileLink = ""; save(); render(); } };
-        note.appendChild(rm); out.appendChild(note);
+
+      // B. Utilisateur PC
+      accessCard({
+        kind: "user", short: "UTILISATEUR", code: syncCode, page: "", color: "#B3261E", label: "👤 UTILISATEUR PC — peut tout modifier",
+        title: "👤 Utilisateur PC — peut tout modifier",
+        warn: "Pour les collègues qui remplissent le planning sur le PC. ⚠ Ce code donne un accès <b>complet (lecture et écriture)</b> : seulement pour l'équipe.",
+        steps: "<b>Comment l'utiliser :</b> ouvrir <b>Planning_Parametreur.html</b> sur le partage → bouton <b>« Synchronisation en ligne »</b> en haut à droite → coller le code → <b>Rejoindre</b>. Une seule fois par PC.",
+        keyTitle: "🔑 Code d'accès Utilisateur", keySub: "à donner à part", copyValue: syncCode, copyLabel: "Copier le code"
+      });
+
+      // C. Téléphone
+      var modeRow = el("div","modal-row phone-mode");
+      var ml = document.createElement("span"); ml.textContent = "QR code affiché à tous dans « Synchronisation en ligne » :"; modeRow.appendChild(ml);
+      [["dp","📱 Téléphone (D et P)"],["ro","👁 Lecteur"]].forEach(function(o2){
+        var b2 = document.createElement("button"); b2.type = "button"; b2.className = "tool-chip metric-chip" + (((state.phoneMode === "ro" && roLink) ? "ro" : "dp") === o2[0] ? " selected" : "");
+        b2.textContent = o2[1];
+        if (o2[0] === "ro" && !roLink){ b2.disabled = true; b2.title = "Créez d'abord le code Lecteur (plus bas)"; }
+        b2.onclick = function(){ state.phoneMode = o2[0]; save(); render(); showToast("✔ QR code mis à jour. Les téléphones déjà installés gardent l'ancien : il faut rescanner."); };
+        modeRow.appendChild(b2);
+      });
+      accessCard({
+        kind: "dp", short: "T\u00c9L\u00c9PHONE", code: syncCodeOf(dpLink), page: pageBase, color: "#C97A1E", label: "📱 TÉLÉPHONE — désidératas et permissions",
+        title: "📱 Téléphone — chacun pose ses D et P",
+        warn: "Chacun voit le planning et pose ses <b>désidératas (D)</b> et <b>permissions (P)</b> sur sa ligne seulement (P refusées si verrouillées). ⚠ Le QR code contient la clé d'écriture : seulement pour l'équipe.",
+        link: dpLink,
+        steps: "<ol><li>Ouvrir l'<b>appareil photo</b> du téléphone, viser le QR code, toucher le lien.</li><li>Choisir son nom dans le menu orange.</li><li>Pour l'avoir comme une appli : <b>iPhone</b> (Safari) → Partager → <b>Sur l'écran d'accueil</b> ; <b>Android</b> (Chrome) → menu ⋮ → <b>Ajouter à l'écran d'accueil</b>.</li></ol>",
+        keyTitle: "🔗 Lien du téléphone", keySub: "le QR code ouvre ce lien", copyValue: dpLink, copyLabel: "Copier le lien",
+        after: modeRow
+      });
+
+      // D. Lecteur
+      if (roLink){
+        var del = document.createElement("button"); del.className = "btn danger"; del.textContent = "Supprimer ce code";
+        del.onclick = function(){ if (!confirm("Supprimer le code Lecteur ?\n(Pour couper vraiment l'accès, supprimez aussi la clé « planning-lecture » sur GitHub.)")) return; state.roLink = ""; state.phoneMode = "dp"; save(); render(); };
+        accessCard({
+          kind: "ro", short: "LECTEUR", code: syncCodeOf(roLink), page: pageBase, color: "#0B6B3A", label: "👁 LECTEUR — consultation seulement",
+          title: "👁 Lecteur — consultation seulement",
+          warn: "Pour ceux qui doivent seulement <b>voir</b> le planning (chefs, cadres) : rien à modifier. ⚠ Donne accès en lecture au planning de l'équipe.",
+          link: roLink,
+          steps: "<ol><li>Ouvrir l'<b>appareil photo</b>, viser le QR code, toucher le lien.</li><li>Le planning s'affiche en consultation, sur téléphone ou sur PC.</li><li>Pour l'avoir comme une appli : menu du navigateur → <b>Ajouter à l'écran d'accueil</b>.</li></ol>",
+          keyTitle: "🔗 Lien Lecteur", keySub: "le QR code ouvre ce lien", copyValue: roLink, copyLabel: "Copier le lien",
+          extra: [del]
+        });
+      } else {
+        sec("sync", "👁 Lecteur — consultation seulement", "Pour ceux qui doivent seulement voir le planning : ils ne modifient rien. Il faut une 2e clé GitHub, en lecture seule :");
+        var hl = el("div","gh-help");
+        hl.innerHTML = "<ol><li>Sur GitHub, créez une <b>deuxième clé</b> : <b>github.com/settings/personal-access-tokens/new</b> → nom <i>planning-lecture</i>, <i>No expiration</i>, dépôt <b>" + escapeHtml(gp.repo) + "</b>, <b>Contents : Read-only</b> (rien d'autre).</li><li>Collez la clé ci-dessous, puis « Créer le code Lecteur ».</li></ol>";
+        box.appendChild(hl);
+        var rr = el("div","modal-row");
+        var rt = document.createElement("input"); rt.type = "password"; rt.autocomplete = "off"; rt.style.flex = "1"; rt.placeholder = "Clé en lecture seule (github_pat_…)";
+        var rb = document.createElement("button"); rb.className = "btn primary"; rb.textContent = "Créer le code Lecteur";
+        rb.onclick = async function(){
+          var tok = rt.value.trim();
+          if (tok.length < 20){ showToast("Collez la clé en lecture seule.", true); return; }
+          if (tok === gp.token){ showToast("⚠ C'est la clé d'écriture : créez une 2e clé en lecture seule (Contents : Read-only).", true); return; }
+          rb.disabled = true; rb.textContent = "Vérification…";
+          var code = makeGithubCode(tok, gp.repo, gp.path, true);
+          try { await githubGet(parseSyncCode(code)); state.roLink = pageBase + "#code=" + encodeURIComponent(code); save(); render(); showToast("✔ Code Lecteur créé."); return; }
+          catch(e){ showToast("⚠ " + e.message, true); }
+          rb.disabled = false; rb.textContent = "Créer le code Lecteur";
+        };
+        rr.appendChild(rt); rr.appendChild(rb); box.appendChild(rr);
       }
+
+      // E. publication de la page téléphone
+      buildPublishCard();
+
+      // F. liens
+      var pr = webRepoGuess(gp);
+      sec("sync", "🔗 Liens de l'application", "Pour retrouver la page en ligne et le dépôt GitHub.");
+      var lr = el("div","modal-row");
+      [[pageBase, "Page téléphone ↗"], ["https://github.com/" + pr, "Dépôt de la page ↗"], ["https://github.com/settings/personal-access-tokens", "Clés GitHub ↗"]].forEach(function(l){
+        var a2 = document.createElement("a"); a2.className = "btn"; a2.href = l[0]; a2.target = "_blank"; a2.rel = "noopener"; a2.textContent = l[1]; lr.appendChild(a2);
+      });
+      box.appendChild(lr);
     }
+
+    // export PDF d'accès : on demande d'abord si le code doit figurer dedans (comme Gestion CS)
+    function accessAsk(o){
+      var ov = el("div","modal-overlay"); ov.style.zIndex = 300; document.body.appendChild(ov);
+      var md = el("div","modal"); md.style.maxWidth = "470px"; ov.appendChild(md);
+      var h = document.createElement("h2"); h.textContent = "Exporter en PDF — " + o.short.charAt(0) + o.short.slice(1).toLowerCase(); md.appendChild(h);
+      var q = el("div","modal-sub"); q.textContent = "Le code d'accès doit-il figurer dans le PDF ?"; md.appendChild(q);
+      function choice(title, txt, wc, primary){
+        var b = document.createElement("button"); b.type = "button"; b.className = "btn acc-choice" + (primary ? " primary" : "");
+        b.innerHTML = "<b>" + title + "</b><span>" + txt + "</span>";
+        b.onclick = function(){ ov.remove(); setTimeout(function(){ accessSheetPdf(o, wc); }, 60); };
+        md.appendChild(b);
+      }
+      choice("🔑 Avec le code", o.link ? "Le QR code contient le lien + le code : un scan et le téléphone se connecte tout seul. Le code est aussi écrit sur la page." : "Le code est écrit sur la page, prêt à copier.", true, true);
+      choice("🔗 Sans le code", o.link ? "Le QR code ouvre seulement la page, aucun code sur le PDF. Tu donnes le code à part." : "Seulement la marche à suivre. Tu donnes le code à part.", false, false);
+      var cr = el("div","modal-close-row"); var cx = document.createElement("button"); cx.className = "btn"; cx.textContent = "Annuler";
+      cx.onclick = function(){ ov.remove(); }; cr.appendChild(cx); md.appendChild(cr);
+      ov.onclick = function(ev){ if (ev.target === ov) ov.remove(); };
+    }
+    function accessSheetPdf(o, wc){
+      var logo = pxLogo(), d = new Date().toLocaleDateString("fr-FR");
+      var qrTarget = o.link ? (wc ? o.link : o.page) : "";
+      var qrHtml = "";
+      if (qrTarget){ try { var q = qrcode(0, "M"); q.addData(qrTarget); q.make(); qrHtml = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }).replace("<svg", '<svg style="width:100%;height:100%"'); } catch(e){} }
+      var nm = o.short.charAt(0) + o.short.slice(1).toLowerCase();
+      var phoneSteps = '<b>📱 Téléphone</b><ol style="margin:6px 0 14px 18px;padding:0"><li>Ouvrir l\'appareil photo et viser le QR code.</li>'
+        + (wc ? '<li>Toucher le lien qui s\'affiche : le planning s\'ouvre et se <b>connecte tout seul</b> (le QR code contient le code d\'accès).</li>'
+              : '<li>Toucher le lien qui s\'affiche, puis coller le <b>code d\'accès</b> (donné à part) et toucher « Rejoindre ».</li>')
+        + (o.kind === "dp" ? '<li>Choisir son nom dans le menu orange, puis toucher un jour pour poser un D ou une P.</li>' : '')
+        + '<li>Pour l\'avoir comme une appli : <b>iPhone</b> (Safari) → Partager → Sur l\'écran d\'accueil ; <b>Android</b> (Chrome) → menu ⋮ → Ajouter à l\'écran d\'accueil.</li></ol>';
+      var pcSteps = '<b>💻 PC</b><ol style="margin:6px 0 0 18px;padding:0"><li>Ouvrir <b>Planning_Parametreur.html</b> sur le partage, avec Firefox.</li><li>Cliquer sur <b>« Synchronisation en ligne »</b> en haut à droite, coller le <b>code ' + (wc ? 'ci-dessous</b>' : 'd\'accès</b> (donné à part)') + ', puis « Rejoindre ».</li><li>Une seule fois par PC : ensuite tout s\'enregistre tout seul.</li></ol>';
+      var body = '<div style="width:794px;box-sizing:border-box;padding:48px 56px;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;background:#fff">'
+        + '<div style="display:flex;align-items:center;gap:16px;border-bottom:3px solid ' + o.color + ';padding-bottom:14px">' + (logo ? '<img src="' + logo + '" style="height:64px">' : '')
+        + '<div><div style="font-size:13px;color:#666">Planning Paramétreur</div><div style="font-size:26px;font-weight:700">Accès au planning</div></div></div>'
+        + '<div style="margin-top:22px;display:inline-block;background:' + o.color + ';color:#fff;font-weight:700;font-size:19px;padding:8px 18px;border-radius:8px">' + escapeHtml(o.label) + '</div>'
+        + '<p style="font-size:15px;line-height:1.5;margin:16px 0 0">' + (wc ? o.warn : o.warn.replace(/\s*\u26a0 Le QR code contient[^.]*\./, "")) + '</p>'
+        + (qrHtml ? '<div style="display:flex;gap:30px;margin-top:22px;align-items:flex-start"><div style="width:280px;height:280px;flex:0 0 280px;border:1px solid #ccc;border-radius:10px;padding:8px;box-sizing:border-box">' + qrHtml + '</div><div style="flex:1;font-size:14px;line-height:1.55">' + phoneSteps + '</div></div>'
+                  : '<div style="margin-top:22px;font-size:15px;line-height:1.6">' + pcSteps + '</div>')
+        + (o.page ? '<div style="margin-top:22px;font-size:12px;color:#555">Lien (cliquable) :</div><div style="font-size:15px;font-weight:700;border:1px solid #ddd;background:#f6f6f6;padding:10px;border-radius:6px;word-break:break-all"><a href="' + escapeHtml(o.page) + '" style="color:#0b57d0">' + escapeHtml(o.page) + '</a></div>' : '')
+        + (wc ? '<div style="margin-top:16px;font-size:12px;color:#555">🔑 Code de synchronisation (' + escapeHtml(nm) + ') — à coller après avoir cliqué sur « Rejoindre » :</div><div style="font-family:monospace;font-size:9.5px;word-break:break-all;border:2px solid ' + o.color + ';background:#fff;padding:8px;border-radius:6px;line-height:1.4">' + escapeHtml(o.code) + '</div>' : '')
+        + '<p style="margin-top:22px;font-size:12px;color:' + o.color + ';font-weight:700">⚠ Document confidentiel : ' + (wc ? 'le ' + (qrHtml ? 'QR code et le ' : '') + 'code ci-dessus donnent l\'accès ' + (o.kind === "ro" ? 'en lecture' : o.kind === "dp" ? 'au planning (D et P)' : 'complet (lecture et écriture)') + '. ' : '') + 'Ne pas diffuser en dehors de l’équipe.</p><div style="font-size:11px;color:#888;margin-top:6px">Édité le ' + d + '</div></div>';
+      runPdf([{ html: pxDoc(body, 794).replace('<div class="pg">', '<div>'), w: 794 }], "acces_planning_" + o.kind + (wc ? "_avec_code" : "") + "_" + new Date().toISOString().slice(0, 10));
+    }
+
 
     // ---- reliquats ----
     sec("rules", "Stages / formations (SF)", "Les jours de stage ou de formation baissent l'objectif annuel de gardes, et ne comptent pas dans l'objectif \u00e0 date (comme les permissions).");
@@ -3760,13 +3956,26 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       };
       modal.appendChild(disconnectBtn);
     } else {
+      var rec = recoverableCode();
+      if (rec){
+        var rbox = el("div","sync-bn ok"); rbox.style.fontWeight = "600";
+        rbox.textContent = "\u2714 Le code de l'\u00e9quipe est encore dans la m\u00e9moire de ce PC.";
+        modal.appendChild(rbox);
+        var rb = document.createElement("button"); rb.className = "btn primary"; rb.textContent = "\u21ba Reconnecter ce PC";
+        rb.onclick = async function(){
+          rb.disabled = true; rb.textContent = "Reconnexion\u2026";
+          try { await joinSyncCode(rec); showToast("\u2714 PC reconnect\u00e9 \u00e0 la synchronisation."); render(); }
+          catch(e){ rb.disabled = false; rb.textContent = "\u21ba Reconnecter ce PC"; showToast("\u26a0 " + e.message, true); }
+        };
+        modal.appendChild(rb);
+      }
       var h3b = document.createElement("h3"); h3b.textContent = "Rejoindre une synchronisation existante";
       modal.appendChild(h3b);
       var descB = document.createElement("div"); descB.className="modal-sub";
-      descB.textContent = "Un(e) coll\u00e8gue a d\u00e9j\u00e0 cr\u00e9\u00e9 la synchronisation (dans Param\u00e8tres) et vous a donn\u00e9 un code : collez-le ici.";
+      descB.textContent = "Collez ici le code de l'\u00e9quipe, ou le lien du QR code t\u00e9l\u00e9phone (il contient le m\u00eame code).";
       modal.appendChild(descB);
       var joinRow = el("div","modal-row");
-      var joinInput = document.createElement("input"); joinInput.type="text"; joinInput.placeholder="Coller le code ici"; joinInput.style.flex="1";
+      var joinInput = document.createElement("input"); joinInput.type="text"; joinInput.placeholder="Coller le code ou le lien ici"; joinInput.style.flex="1";
       var joinBtn = document.createElement("button"); joinBtn.className="btn primary";
       joinBtn.textContent = "Rejoindre";
       joinBtn.onclick = async function(){
@@ -3882,6 +4091,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     nav.appendChild(pv); nav.appendChild(mt); nav.appendChild(nx);
     w.appendChild(nav);
 
+    // vue équipe : afficher soit les gardes, soit les permissions et désidératas
+    var mView = state.mView === "DP" ? "DP" : "G";
+    if (who === "__all"){
+      var vw = el("div","m-view");
+      [["G","🚒 Gardes"],["DP","🌴 D / P"]].forEach(function(o){
+        var vb = document.createElement("button"); vb.type = "button"; vb.textContent = o[1];
+        if (mView === o[0]) vb.className = "on";
+        vb.onclick = function(){ state.mView = o[0]; try { localStorage.setItem(MOBILE_KEY + "-view", o[0]); } catch(e){} render(); };
+        vw.appendChild(vb);
+      });
+      w.appendChild(vw);
+    }
+
     var my = monthYearFor(state.monthIndex), dim = daysInMonth(my.y, my.m), todayIso = localIsoFromDate(new Date());
     var DOW = ["lun.","mar.","mer.","jeu.","ven.","sam.","dim."];
 
@@ -3923,7 +4145,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var dIso = iso(my.y, my.m, d), dw = dowIndex(my.y, my.m, d), hol = holidayNameFor(dIso);
         var c = el("div","m-cal-d" + (dw >= 5 || hol ? " we" : "") + (dIso === todayIso ? " today" : ""));
         var num = el("span","n"); num.textContent = d; c.appendChild(num);
-        if (who === "__all"){
+        if (who === "__all" && mView === "DP"){
+          // permissions (vert) et d\u00e9sid\u00e9ratas (jaune) : initiales + P ou D
+          var gwd = el("span","gw");
+          names.concat([PERM_NAME]).forEach(function(n){
+            var k = state.entries[entryKey(n, dIso)];
+            if (k === "P" || k === "D"){
+              var lab = n === PERM_NAME ? "Perm" : ini[n];
+              var g = el("b","g g-" + k.toLowerCase()); g.textContent = lab + "\u2009" + k;
+              g.title = (n === PERM_NAME ? "Permanents" : n) + " : " + (k === "P" ? "permission" : "d\u00e9sid\u00e9rata");
+              gwd.appendChild(g);
+            }
+          });
+          c.appendChild(gwd);
+        } else if (who === "__all"){
           // seulement qui est de garde : initiales color\u00e9es (rouge JN, orange J, bleu N)
           var gw = el("span","gw");
           names.forEach(function(n){
@@ -3953,7 +4188,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     w.appendChild(cal);
     if (who === "__all"){
       var key = el("div","m-cal-key");
-      key.innerHTML = '<span class="g g-jn">JN</span> 24h <span class="g g-j">j</span> jour <span class="g g-n">n</span> nuit <span class="g g-perm">MP</span> perm.<br>'
+      key.innerHTML = (mView === "DP"
+          ? '<span class="g g-p">P</span> permission <span class="g g-d">D</span> d\u00e9sid\u00e9rata<br>'
+          : '<span class="g g-jn">JN</span> 24h <span class="g g-j">j</span> jour <span class="g g-n">n</span> nuit <span class="g g-perm">MP</span> perm.<br>')
         + names.map(function(n){ return "<b>" + escapeHtml(ini[n]) + "</b> " + escapeHtml(n); }).join(" \u00b7 ");
       w.appendChild(key);
     }
@@ -4250,25 +4487,250 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var d = f.contentWindow.document; d.open(); d.write(html); d.close();
     setTimeout(function(){ try { f.contentWindow.focus(); f.contentWindow.print(); } catch(e){ showToast("\u26a0 Impression impossible : " + e.message, true); } }, 300);
   }
+
+  // ---------- export du planning du mois : image / PDF / impression (même principe que le suivi FMPA de Gestion CS) ----------
+  var PX_COL = { J: "#C97A1E", N: "#4C5FA6", JN: "#D6553F", RES: "#F4B3A6", D: "#E8C93D", P: "#4C9A63", SF: "#7B61C9" };
+  var PX_TXT = { RES: "#8A2A18", D: "#3A3000" };
+  function pxCodeTxt(k){ return k === "RES" ? "R" : k; }
+  function pxLogo(){ return (document.querySelector('link[rel="icon"]') || {}).href || ""; }
+  function pxMonthInfo(mi){
+    var my = monthYearFor(mi), dim = daysInMonth(my.y, my.m), label = monthsList()[mi];
+    var days = [];
+    for (var d = 1; d <= dim; d++){
+      var di = iso(my.y, my.m, d), dw = dowIndex(my.y, my.m, d), hol = holidayNameFor(di);
+      days.push({ d: d, iso: di, dw: dw, we: dw >= 5 || !!hol, hol: hol });
+    }
+    return { y: my.y, m: my.m, dim: dim, label: label, days: days };
+  }
+  var PX_CSS = 'body{margin:0;background:#fff;font-family:"Segoe UI",Arial,Helvetica,sans-serif;color:#1F2933}'
+    + '.pg{padding:22px 26px;box-sizing:border-box}'
+    + '.hd{display:flex;align-items:center;gap:14px;margin-bottom:14px}.hd img{width:46px;height:46px}'
+    + '.hd h1{margin:0;font-size:24px;letter-spacing:.3px}.hd h1 span{color:#C97A1E}.hd .s{font-size:14px;color:#6B7686;margin-top:2px}'
+    + 'table{border-collapse:collapse;width:100%}.tm{table-layout:fixed}'
+    + '.tm th,.tm td{border:1px solid #C9CFD8;text-align:center;font-size:12px;padding:0;height:30px}'
+    + '.tm th{background:#F2F3F6;font-weight:700;font-size:11px;line-height:1.15}.tm th.we,.tm td.we{background:#E3E6EC}'
+    + '.tm td.nm{text-align:left;padding:0 8px;font-weight:800;font-size:13px;white-space:nowrap;background:#fff}'
+    + '.tm tr.perm td.nm{color:#2D4EA2}.tm tr.perm td{background:#EEF3FC}'
+    + '.c{display:block;margin:2px;border-radius:4px;font-weight:800;font-size:11px;line-height:24px;color:#fff}'
+    + '.tot td{font-weight:700;color:#3A4655;background:#F7F8FA;font-size:11px}'
+    + '.lg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px;color:#3A4655;align-items:center}.lg i{display:inline-block;min-width:22px;padding:0 4px;border-radius:4px;color:#fff;font-style:normal;font-weight:800;text-align:center;line-height:18px;margin-right:4px}'
+    + '.cal th{font-size:13px;color:#6B7686;padding:6px 0;text-align:center}.cal th.we{color:#A33A26}'
+    + '.cal td{border:1px solid #C9CFD8;width:14.28%;height:86px;vertical-align:top;padding:5px 6px;box-sizing:border-box}'
+    + '.cal td.we{background:#EEF0F4}.cal td.x{border:none;background:none}'
+    + '.cal .n{font-size:16px;font-weight:800}.cal .hl{font-size:10px;color:#A33A26;display:block}.cal .b{display:block;margin-top:5px;border-radius:6px;color:#fff;font-weight:800;font-size:13px;text-align:center;line-height:26px}'
+    + '.cal .nt{display:block;font-size:10px;color:#7A4300;margin-top:3px;line-height:1.2}'
+    + '.sm{display:flex;gap:10px;margin:14px 0 0}.sm div{flex:1;border:1px solid #E1E4EA;border-radius:10px;padding:8px 10px;background:#F7F8FA}.sm b{display:block;font-size:20px}.sm span{font-size:12px;color:#6B7686}'
+    + '.nts{margin-top:12px;font-size:12px;color:#3A4655}.nts b{color:#1F2933}';
+  function pxHead(title, sub){
+    var lg = pxLogo();
+    return '<div class="hd">' + (lg ? '<img src="' + lg + '">' : '') + '<div><h1>' + title + '</h1><div class="s">' + escapeHtml(sub) + '</div></div></div>';
+  }
+  function pxLegend(){
+    return '<div class="lg">' + [["J","Jour"],["N","Nuit"],["JN","Garde 24h"],["RES","Réserve"],["P","Permission"],["D","Désidérata"],["SF","Stage / formation"]].map(function(c){
+      return '<span><i style="background:' + PX_COL[c[0]] + ';color:' + (PX_TXT[c[0]] || "#fff") + '">' + pxCodeTxt(c[0]) + '</i>' + c[1] + '</span>'; }).join("") + '</div>';
+  }
+  function pxCell(k){
+    if (!k || !PX_COL[k]) return "";
+    return '<span class="c" style="background:' + PX_COL[k] + ';color:' + (PX_TXT[k] || "#fff") + '">' + pxCodeTxt(k) + '</span>';
+  }
+  // page « toute l'équipe » : une ligne par agent + permanents, un jour par colonne
+  function pxTeamBody(mi, names){
+    var M = pxMonthInfo(mi), L = ["L","M","M","J","V","S","D"];
+    var h = pxHead('Planning <span>Paramétreur</span>', M.label + " — toute l'équipe");
+    // hauteur des lignes calcul\u00e9e pour remplir une page A4 paysage (moins d'agents = lignes plus hautes)
+    var rh = Math.max(32, Math.min(96, Math.round((1500 / 1.414 - 280) / (names.length + 2))));
+    h += '<style>.tm td{height:' + rh + 'px}.tm .c{line-height:' + Math.max(24, rh - 10) + 'px;font-size:' + (rh > 50 ? 15 : 12) + 'px}.tm td.nm{font-size:' + (rh > 50 ? 16 : 13) + 'px}.tot td{font-size:' + (rh > 50 ? 14 : 11) + 'px}</style>';
+    h += '<table class="tm"><tr><th style="width:120px"></th>' + M.days.map(function(x){ return '<th class="' + (x.we ? "we" : "") + '">' + L[x.dw] + '<br>' + x.d + '</th>'; }).join("") + '<th style="width:60px">Gardes</th></tr>';
+    names.forEach(function(n){
+      var eq = 0;
+      h += '<tr><td class="nm">' + escapeHtml(n) + '</td>' + M.days.map(function(x){
+        var k = state.entries[entryKey(n, x.iso)] || ""; if (k === "JN") eq += 1; else if (k === "J" || k === "N") eq += 0.5;
+        return '<td class="' + (x.we ? "we" : "") + '">' + pxCell(k) + '</td>'; }).join("") + '<td><b>' + fmt1(eq) + '</b></td></tr>';
+    });
+    var pw = state.permWho || {};
+    h += '<tr class="perm"><td class="nm">Permanent</td>' + M.days.map(function(x){
+      var k = state.entries[entryKey(PERM_NAME, x.iso)] || "", w = pw[x.iso];
+      var inner = k ? '<span class="c" style="background:#fff;color:#2D4EA2;border:1.5px solid #4C7BD9;line-height:21px">' + (w ? escapeHtml(permInitials(w)) : pxCodeTxt(k)) + '</span>' : "";
+      return '<td class="' + (x.we ? "we" : "") + '">' + inner + '</td>'; }).join("") + '<td></td></tr>';
+    h += '<tr class="tot"><td class="nm">Gardes du jour</td>' + M.days.map(function(x){
+      var t = 0; names.concat([PERM_NAME]).forEach(function(n){ var k = state.entries[entryKey(n, x.iso)]; if (k === "JN") t += 1; else if (k === "J" || k === "N") t += 0.5; });
+      return '<td class="' + (x.we ? "we" : "") + '"' + (t > 1 ? ' style="color:#C0392B;outline:2px solid #C0392B;outline-offset:-3px"' : '') + '>' + (t ? fmt1(t) : "") + '</td>'; }).join("") + '<td></td></tr></table>';
+    h += pxLegend();
+    var notesM = (state.notes || []).filter(function(nt){ return nt.date <= M.days[M.dim - 1].iso && (nt.end || nt.date) >= M.days[0].iso; });
+    if (notesM.length) h += '<div class="nts"><b>Annotations :</b> ' + notesM.map(function(nt){ return escapeHtml((nt.icon ? nt.icon + " " : "") + nt.date.slice(8,10) + "/" + nt.date.slice(5,7) + (nt.end && nt.end !== nt.date ? "→" + nt.end.slice(8,10) + "/" + nt.end.slice(5,7) : "") + " " + nt.text + (nt.people && nt.people.length ? " (" + nt.people.join(", ") + ")" : "")); }).join(" · ") + '</div>';
+    return h;
+  }
+  // page d'un agent : calendrier du mois
+  function pxPersonBody(mi, name){
+    var M = pxMonthInfo(mi), L = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
+    var LAB = {}; CODES.forEach(function(c){ if (c.key) LAB[c.key] = c.label; });
+    var h = pxHead(escapeHtml(name), M.label + " — Planning Paramétreur");
+    h += '<table class="cal"><tr>' + L.map(function(l, i){ return '<th class="' + (i >= 5 ? "we" : "") + '">' + l + '</th>'; }).join("") + '</tr><tr>';
+    var col = 0, eq = 0, nP = 0, nR = 0, nSF = 0, nD = 0;
+    for (var b0 = 0; b0 < M.days[0].dw; b0++){ h += '<td class="x"></td>'; col++; }
+    M.days.forEach(function(x){
+      if (col === 7){ h += '</tr><tr>'; col = 0; }
+      var k = state.entries[entryKey(name, x.iso)] || "";
+      if (k === "JN") eq += 1; else if (k === "J" || k === "N") eq += 0.5; else if (k === "P") nP++; else if (k === "RES") nR++; else if (k === "SF") nSF++; else if (k === "D") nD++;
+      var nts = (state.notes || []).filter(function(nt){ return noteCovers(nt, x.iso) && (!nt.people || !nt.people.length || nt.people.indexOf(name) > -1); });
+      h += '<td class="' + (x.we ? "we" : "") + '"><span class="n">' + x.d + '</span>' + (x.hol ? '<span class="hl">' + escapeHtml(x.hol) + '</span>' : '')
+        + (k && PX_COL[k] ? '<span class="b" style="background:' + PX_COL[k] + ';color:' + (PX_TXT[k] || "#fff") + '">' + escapeHtml(LAB[k] || k) + '</span>' : '')
+        + nts.map(function(nt){ return '<span class="nt">' + escapeHtml((nt.icon ? nt.icon + " " : "") + nt.text) + '</span>'; }).join("") + '</td>';
+      col++;
+    });
+    while (col < 7){ h += '<td class="x"></td>'; col++; }
+    h += '</tr></table>';
+    var pp = personByName(name), gq = pp ? gardeQuotaFor(pp) : null, gy = gardeStatsForYear(name).equiv;
+    h += '<div class="sm"><div><b>' + fmt1(eq) + '</b><span>gardes ce mois (JN éq.)</span></div><div><b>' + nR + '</b><span>réserves</span></div><div><b>' + nP + '</b><span>permissions</span></div>'
+      + (nSF ? '<div><b>' + nSF + '</b><span>stage / formation</span></div>' : '') + (nD ? '<div><b>' + nD + '</b><span>désidératas</span></div>' : '')
+      + (gq ? '<div><b>' + fmt1(gy) + ' / ' + gq.quota + '</b><span>gardes sur l’année ' + state.startYear + '</span></div>' : '') + '</div>';
+    return h;
+  }
+  function pxDoc(body, width){
+    return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><style>' + PX_CSS + '</style></head><body style="width:' + width + 'px"><div class="pg">' + body + '</div></body></html>';
+  }
+  // HTML -> canvas (iframe hors écran, puis image SVG)
+  function pxCanvas(html, width, cb){
+    var fr = document.createElement("iframe");
+    fr.style.cssText = "position:fixed;left:-4000px;top:0;width:" + width + "px;height:1000px;border:0"; document.body.appendChild(fr);
+    fr.onload = function(){ setTimeout(function(){
+      try {
+        var d = fr.contentDocument, w = Math.ceil(d.body.scrollWidth), h = Math.ceil(d.body.scrollHeight);
+        var xml = new XMLSerializer().serializeToString(d.documentElement);
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><foreignObject width="100%" height="100%">' + xml + '</foreignObject></svg>';
+        var img = new Image();
+        img.onload = function(){
+          var c = document.createElement("canvas"); c.width = w * 2; c.height = h * 2;
+          var cx = c.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height); cx.scale(2, 2); cx.drawImage(img, 0, 0);
+          fr.remove(); cb(c, w, h);
+        };
+        img.onerror = function(){ fr.remove(); showToast("⚠ Création de l'image impossible.", true); };
+        img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      } catch(e){ fr.remove(); showToast("⚠ " + e.message, true); }
+    }, 250); };
+    fr.srcdoc = html;
+  }
+  function pxSave(blob, name){ var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000); }
+  function pxFileBase(mi){ var M = pxMonthInfo(mi); return "planning_" + M.y + "-" + String(M.m + 1).padStart(2, "0"); }
+  function pxSlug(n){ return String(n).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, ""); }
+  // les pages à produire : l'équipe puis un agent par page
+  function pxPages(mi, names, withTeam, withPeople){
+    var pages = [];
+    if (withTeam) pages.push({ html: pxDoc(pxTeamBody(mi, names), 1500), w: 1500, file: pxFileBase(mi) + "_equipe" });
+    if (withPeople) names.forEach(function(n){ pages.push({ html: pxDoc(pxPersonBody(mi, n), 1000), w: 1000, file: pxFileBase(mi) + "_" + pxSlug(n) }); });
+    return pages;
+  }
+  function pxBuildPdf(imgs){
+    var enc = new TextEncoder(), parts = [], off = [], len = 0, N = imgs.length;
+    var push = function(x){ var u8 = typeof x === "string" ? enc.encode(x) : x; parts.push(u8); len += u8.length; };
+    push("%PDF-1.4\n");
+    // objets : 1 catalogue, 2 pages, puis pour chaque page i : page (3+3i), contenu (4+3i), image (5+3i)
+    off[1] = len; push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+    var kids = []; for (var i = 0; i < N; i++) kids.push((3 + 3 * i) + " 0 R");
+    off[2] = len; push("2 0 obj\n<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + N + " >>\nendobj\n");
+    imgs.forEach(function(im, i){
+      var land = im.w / im.h >= 1, PW = land ? 842 : 595, PH = land ? 595 : 842, Mg = 22;
+      var sc = Math.min((PW - 2 * Mg) / im.w, (PH - 2 * Mg) / im.h), iw = im.w * sc, ih = im.h * sc, ox = (PW - iw) / 2, oy = PH - Mg - ih;
+      var pn = 3 + 3 * i, cn = pn + 1, xn = pn + 2;
+      off[pn] = len; push(pn + " 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + PW + " " + PH + "] /Resources << /XObject << /Im" + i + " " + xn + " 0 R >> >> /Contents " + cn + " 0 R >>\nendobj\n");
+      var cs = "q " + iw.toFixed(2) + " 0 0 " + ih.toFixed(2) + " " + ox.toFixed(2) + " " + oy.toFixed(2) + " cm /Im" + i + " Do Q";
+      off[cn] = len; push(cn + " 0 obj\n<< /Length " + cs.length + " >>\nstream\n" + cs + "\nendstream\nendobj\n");
+      off[xn] = len; push(xn + " 0 obj\n<< /Type /XObject /Subtype /Image /Width " + im.cw + " /Height " + im.ch + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + im.jpg.length + " >>\nstream\n"); push(im.jpg); push("\nendstream\nendobj\n");
+    });
+    var total = 3 + 3 * N, xr = len, xs = "xref\n0 " + total + "\n0000000000 65535 f \n";
+    for (var k = 1; k < total; k++) xs += ("0000000000" + off[k]).slice(-10) + " 00000 n \n";
+    push(xs + "trailer\n<< /Size " + total + " /Root 1 0 R >>\nstartxref\n" + xr + "\n%%EOF\n");
+    return new Blob(parts, { type: "application/pdf" });
+  }
+  function pxPrint(mi, names, withTeam, withPeople){
+    var body = [];
+    if (withTeam) body.push('<div class="pg" style="width:1500px;zoom:0.66">' + pxTeamBody(mi, names) + '</div>');
+    if (withPeople) names.forEach(function(n){ body.push('<div class="pg" style="width:1000px;zoom:0.98">' + pxPersonBody(mi, n) + '</div>'); });
+    if (!body.length){ showToast("Rien à imprimer.", true); return; }
+    printHtml('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Planning ' + escapeHtml(pxMonthInfo(mi).label) + '</title><style>' + PX_CSS
+      + '@page{size:A4 landscape;margin:8mm}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.brk{page-break-after:always;break-after:page}</style></head><body>'
+      + body.map(function(b, i){ return '<div' + (i < body.length - 1 ? ' class="brk"' : '') + '>' + b + '</div>'; }).join("") + '</body></html>');
+  }
+  // pages à produire pour Gardes / Réserves / Permissions (même contenu que l'impression)
+  function listPages(kind, names, Y, onePage){
+    var gen = function(ns){ return kind === "P" ? permExportHtml(ns, Y, onePage) : listExportHtml(ns, Y, onePage, kind); };
+    var base = (kind === "P" ? "permissions" : kind === "RES" ? "reserves" : "gardes") + "_" + Y;
+    if (onePage) return names.map(function(n){ return { html: gen([n]), w: 794, file: base + "_" + pxSlug(n) }; });
+    return [{ html: gen(names), w: 794, file: base + (names.length === 1 ? "_" + pxSlug(names[0]) : "_equipe") }];
+  }
+  function runImages(pages){
+    var n = 0;
+    if (!pages.length){ showToast("Rien à exporter.", true); return; }
+    showToast("Création de " + pages.length + " image(s)…");
+    (function next(i){
+      if (i >= pages.length){ showToast("✔ " + n + " image(s) enregistrée(s) dans Téléchargements."); return; }
+      pxCanvas(pages[i].html, pages[i].w, function(c){ c.toBlob(function(bl){ pxSave(bl, pages[i].file + ".png"); n++; setTimeout(function(){ next(i + 1); }, 450); }, "image/png"); });
+    })(0);
+  }
+  function runPdf(pages, file){
+    var imgs = [];
+    if (!pages.length){ showToast("Rien à exporter.", true); return; }
+    showToast("Création du PDF (" + pages.length + " page" + (pages.length > 1 ? "s" : "") + ")…");
+    (function next(i){
+      if (i >= pages.length){ pxSave(pxBuildPdf(imgs), file + ".pdf"); showToast("✔ PDF enregistré dans Téléchargements."); return; }
+      pxCanvas(pages[i].html, pages[i].w, function(c, w, h){
+        c.toBlob(function(bl){ bl.arrayBuffer().then(function(buf){ imgs.push({ jpg: new Uint8Array(buf), cw: c.width, ch: c.height, w: w, h: h }); next(i + 1); }); }, "image/jpeg", 0.92);
+      });
+    })(0);
+  }
+
   function buildExportModal(){
     var overlay = el("div","modal-overlay");
     overlay.onclick = function(ev){ if (ev.target === overlay){ state.exportOpen = false; render(); } };
-    var modal = el("div","modal"); overlay.appendChild(modal);
-    var kind = state.exportOpen === "G" || state.exportOpen === "RES" ? state.exportOpen : "P";
-    var h2 = document.createElement("h2"); h2.textContent = "\ud83d\udcc4 Exporter en PDF"; modal.appendChild(h2);
-    var h3k = document.createElement("h3"); h3k.textContent = "Que voulez-vous exporter ?"; modal.appendChild(h3k);
+    var modal = el("div","modal export-modal"); overlay.appendChild(modal);
+    var kind = ["PLAN","G","RES","P"].indexOf(state.exportOpen) > -1 ? state.exportOpen : "PLAN";
+    var h2 = document.createElement("h2"); h2.textContent = "⇧ Exporter"; modal.appendChild(h2);
+
+    // 1. quoi
+    var h3k = document.createElement("h3"); h3k.textContent = "1. Quoi ?"; modal.appendChild(h3k);
     var kr = el("div","export-kinds");
-    [["G","\ud83d\ude92 Gardes"],["RES","\ud83e\uddef R\u00e9serves"],["P","\ud83c\udf34 Permissions"]].forEach(function(o){
-      var b = document.createElement("button"); b.type = "button"; b.className = "tool-chip metric-chip" + (kind === o[0] ? " selected" : "");
-      b.textContent = o[1];
-      b.onclick = function(){ state.exportOpen = o[0]; render(); };
-      kr.appendChild(b);
+    [["PLAN","📅 Planning"],["G","🚒 Gardes"],["RES","🧯 Réserves"],["P","🌴 Permissions"]].forEach(function(o){
+      var bt = document.createElement("button"); bt.type = "button"; bt.className = "tool-chip metric-chip" + (kind === o[0] ? " selected" : "");
+      bt.textContent = o[1];
+      bt.onclick = function(){ state.exportOpen = o[0]; render(); };
+      kr.appendChild(bt);
     });
     modal.appendChild(kr);
-    var sub = el("div","modal-sub"); sub.textContent = "Choisissez les agents puis cliquez sur \u00ab Cr\u00e9er le PDF \u00bb. Dans la fen\u00eatre d'impression de Firefox, choisissez l'imprimante \u00ab Enregistrer au format PDF \u00bb (ou une vraie imprimante)."; modal.appendChild(sub);
     if (!state.exportSel) state.exportSel = state.people.map(function(p){ return p.name; });
     if (!state.exportYear) state.exportYear = state.startYear;
-    var h3 = document.createElement("h3"); h3.textContent = "Agents"; modal.appendChild(h3);
+    if (state.exportMonth === undefined) state.exportMonth = state.monthIndex;
+    if (state.exportTeam === undefined) state.exportTeam = true;
+    if (!state.exportFmt) state.exportFmt = "pdf";
+
+    // période + contenu
+    var h3p = document.createElement("h3"); h3p.textContent = kind === "PLAN" ? "2. Quel mois et quelles pages ?" : "2. Quelle année et quelle mise en page ?"; modal.appendChild(h3p);
+    var prow = el("div","modal-row");
+    var sel = document.createElement("select"); sel.style.minWidth = "200px";
+    if (kind === "PLAN"){
+      var mlab = monthsList();
+      MONTH_ORDER.forEach(function(mi){ var o = document.createElement("option"); o.value = mi; o.textContent = mlab[mi]; if (mi === state.exportMonth) o.selected = true; sel.appendChild(o); });
+      sel.onchange = function(){ state.exportMonth = parseInt(sel.value, 10); };
+    } else {
+      [state.startYear - 1, state.startYear, state.startYear + 1].forEach(function(y){ var o = document.createElement("option"); o.value = y; o.textContent = y; if (y === state.exportYear) o.selected = true; sel.appendChild(o); });
+      sel.onchange = function(){ state.exportYear = parseInt(sel.value, 10); };
+    }
+    prow.appendChild(sel); modal.appendChild(prow);
+    var opts = el("div","export-opts");
+    function optBox(label, checked, onch){
+      var lab = document.createElement("label"); lab.className = "lock-row";
+      var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = checked; cb.onchange = function(){ onch(cb.checked); };
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(" " + label)); opts.appendChild(lab);
+    }
+    if (kind === "PLAN"){
+      optBox("Page de toute l'équipe (le planning du mois)", state.exportTeam !== false, function(v){ state.exportTeam = v; });
+      optBox("Une page par agent coché (son calendrier)", state.exportOnePage !== false, function(v){ state.exportOnePage = v; });
+    } else {
+      optBox("Une page par agent (sinon tout à la suite)", state.exportOnePage !== false, function(v){ state.exportOnePage = v; });
+    }
+    modal.appendChild(opts);
+
+    // agents
+    var h3 = document.createElement("h3"); h3.textContent = "3. Quels agents ?"; modal.appendChild(h3);
     var pick = el("div","people-pick");
     state.people.forEach(function(p){
       var lab = document.createElement("label"); var cb = document.createElement("input"); cb.type = "checkbox";
@@ -4280,30 +4742,52 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var allRow = el("div","modal-row");
     var allB = document.createElement("button"); allB.className = "btn"; allB.textContent = "Tout cocher";
     allB.onclick = function(){ state.exportSel = state.people.map(function(p){ return p.name; }); render(); };
-    var noneB = document.createElement("button"); noneB.className = "btn"; noneB.textContent = "Tout d\u00e9cocher";
+    var noneB = document.createElement("button"); noneB.className = "btn"; noneB.textContent = "Tout décocher";
     noneB.onclick = function(){ state.exportSel = []; render(); };
     allRow.appendChild(allB); allRow.appendChild(noneB); modal.appendChild(allRow);
-    var h3b = document.createElement("h3"); h3b.textContent = "Options"; modal.appendChild(h3b);
-    var yRow = el("div","modal-row");
-    var yl = document.createElement("span"); yl.textContent = "Ann\u00e9e :"; yl.style.minWidth = "80px";
-    var ys = document.createElement("select");
-    [state.startYear - 1, state.startYear, state.startYear + 1].forEach(function(y){ var o = document.createElement("option"); o.value = y; o.textContent = y; if (y === state.exportYear) o.selected = true; ys.appendChild(o); });
-    ys.onchange = function(){ state.exportYear = parseInt(ys.value,10); };
-    yRow.appendChild(yl); yRow.appendChild(ys); modal.appendChild(yRow);
-    var pp = document.createElement("label"); pp.className = "lock-row";
-    var ppc = document.createElement("input"); ppc.type = "checkbox"; ppc.checked = state.exportOnePage !== false;
-    ppc.onchange = function(){ state.exportOnePage = ppc.checked; };
-    pp.appendChild(ppc); pp.appendChild(document.createTextNode(" Une page par agent (pratique pour remettre \u00e0 chacun sa feuille)"));
-    modal.appendChild(pp);
+
+    // format
+    var h3f = document.createElement("h3"); h3f.textContent = "4. En quoi ?"; modal.appendChild(h3f);
+    var fr = el("div","export-kinds");
+    [["png","🖼 Image(s)","Une image par page (WhatsApp, mail)"],["pdf","📄 PDF","Un seul fichier"],["print","🖨 Imprimer","Directement sur l'imprimante"]].forEach(function(o){
+      var bt = document.createElement("button"); bt.type = "button"; bt.className = "tool-chip metric-chip" + (state.exportFmt === o[0] ? " selected" : "");
+      bt.textContent = o[1]; bt.title = o[2];
+      bt.onclick = function(){ state.exportFmt = o[0]; render(); };
+      fr.appendChild(bt);
+    });
+    modal.appendChild(fr);
+
     var closeRow = el("div","modal-close-row");
     var cancel = document.createElement("button"); cancel.className = "btn"; cancel.textContent = "Annuler";
     cancel.onclick = function(){ state.exportOpen = false; render(); };
-    var go = document.createElement("button"); go.className = "btn primary"; go.textContent = "Cr\u00e9er le PDF";
+    var go = document.createElement("button"); go.className = "btn primary"; go.textContent = "⇧ Exporter";
     go.onclick = function(){
       var names = state.people.map(function(p){ return p.name; }).filter(function(n){ return state.exportSel.indexOf(n) > -1; });
+      var fmt = state.exportFmt, one = state.exportOnePage !== false;
+      if (kind === "PLAN"){
+        var team = state.exportTeam !== false;
+        if (!team && !one){ showToast("Cochez la page de l'équipe et/ou une page par agent.", true); return; }
+        if (!names.length){ showToast("Cochez au moins un agent.", true); return; }
+        var mi = state.exportMonth;
+        state.exportOpen = false; render();
+        setTimeout(function(){
+          if (fmt === "print") pxPrint(mi, names, team, one);
+          else if (fmt === "png") runImages(pxPages(mi, names, team, one));
+          else runPdf(pxPages(mi, names, team, one), pxFileBase(mi) + (!team && names.length === 1 ? "_" + pxSlug(names[0]) : ""));
+        }, 60);
+        return;
+      }
       if (!names.length){ showToast("Cochez au moins un agent.", true); return; }
-      printHtml(kind === "P" ? permExportHtml(names, state.exportYear, state.exportOnePage !== false) : listExportHtml(names, state.exportYear, state.exportOnePage !== false, kind));
+      var Y = state.exportYear;
       state.exportOpen = false; render();
+      setTimeout(function(){
+        if (fmt === "print") printHtml(kind === "P" ? permExportHtml(names, Y, one) : listExportHtml(names, Y, one, kind));
+        else {
+          var pages = listPages(kind, names, Y, one);
+          if (fmt === "png") runImages(pages);
+          else runPdf(pages, (kind === "P" ? "permissions" : kind === "RES" ? "reserves" : "gardes") + "_" + Y + (names.length === 1 ? "_" + pxSlug(names[0]) : ""));
+        }
+      }, 60);
     };
     closeRow.appendChild(cancel); closeRow.appendChild(go); modal.appendChild(closeRow);
     return overlay;
@@ -4326,13 +4810,35 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     head.appendChild(addBtn);
     panel.appendChild(head);
 
+    // filtre : cocher un ou plusieurs agents → seules leurs annotations restent affichées
+    var sel = state.notesFilter || [];
+    var fNames = state.people.map(function(p){ return p.name; }).concat([PERM_NAME]);
+    var fBar = el("div","notes-filter");
+    var fLbl = el("span",""); fLbl.textContent = "Filtrer par agent :"; fBar.appendChild(fLbl);
+    var allB = document.createElement("button"); allB.type = "button"; allB.textContent = "Tous";
+    if (!sel.length) allB.className = "on";
+    allB.onclick = function(){ state.notesFilter = []; render(); };
+    fBar.appendChild(allB);
+    fNames.forEach(function(nm){
+      var b = document.createElement("button"); b.type = "button"; b.textContent = nm === PERM_NAME ? "Permanents" : nm;
+      if (sel.indexOf(nm) > -1) b.className = "on";
+      b.onclick = function(){
+        var s = (state.notesFilter || []).slice(), i = s.indexOf(nm);
+        if (i > -1) s.splice(i, 1); else s.push(nm);
+        state.notesFilter = s; render();
+      };
+      fBar.appendChild(b);
+    });
+    panel.appendChild(fBar);
+
     var my = monthYearFor(state.monthIndex);
     var first = iso(my.y, my.m, 1), last = iso(my.y, my.m, daysInMonth(my.y, my.m));
     var list = (state.notes || []).filter(function(n){ return n.date <= last && (n.end || n.date) >= first; })
       .sort(function(a,b){ return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+    if (sel.length) list = list.filter(function(n){ return n.people.some(function(p){ return sel.indexOf(p) > -1; }); });
     if (!list.length){
       var empty = el("div","notes-empty");
-      empty.textContent = "Aucune annotation ce mois-ci. Choisissez l'outil 📝 Annotation puis cliquez sur la case d'un agent, ou utilisez le bouton ci-dessus.";
+      empty.textContent = sel.length ? "Aucune annotation ce mois-ci pour ce ou ces agents." : "Aucune annotation ce mois-ci. Choisissez l'outil 📝 Annotation puis cliquez sur la case d'un agent, ou utilisez le bouton ci-dessus.";
       panel.appendChild(empty);
       return panel;
     }
@@ -4561,6 +5067,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     keepPhoneCodeInUrl();
     var mw = localStorage.getItem(MOBILE_KEY + "-who"); if (mw) state.mWho = mw;
+    var mv = localStorage.getItem(MOBILE_KEY + "-view"); if (mv) state.mView = mv;
   } catch(e){}
   // t\u00e9l\u00e9phone : le code reste dans l'adresse. Sur iPhone, l'ic\u00f4ne de l'\u00e9cran d'accueil a sa propre m\u00e9moire
   // (s\u00e9par\u00e9e de Safari) et reprend l'adresse de la page : sans le code dedans, elle redemanderait le code.
