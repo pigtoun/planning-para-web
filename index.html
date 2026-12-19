@@ -4152,7 +4152,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             var k = state.entries[entryKey(n, dIso)];
             if (k === "P" || k === "D"){
               var lab = n === PERM_NAME ? "Perm" : ini[n];
-              var g = el("b","g g-" + k.toLowerCase()); g.textContent = lab + "\u2009" + k;
+              var g = el("b","g g-" + k.toLowerCase()); g.textContent = lab;   // la couleur suffit : vert = P, jaune = D
               g.title = (n === PERM_NAME ? "Permanents" : n) + " : " + (k === "P" ? "permission" : "d\u00e9sid\u00e9rata");
               gwd.appendChild(g);
             }
