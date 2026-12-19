@@ -1542,9 +1542,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     if (!res.ok){ var d = await describeFetchError(res); throw new Error("Lecture échouée (" + ghExplain(res.status, d) + ")"); }
     var j = await res.json();
+    var b64 = (j.content || "").replace(/\s/g, "");
+    if (!b64 && j.size > 0){
+      // fichier de plus de 1 Mo : GitHub ne met pas le contenu dans cette r\u00e9ponse.
+      // On le lit alors par son \u00ab blob \u00bb (jusqu'\u00e0 100 Mo).
+      var br = await fetch("https://api.github.com/repos/" + p.repo.split("/").map(encodeURIComponent).join("/") + "/git/blobs/" + encodeURIComponent(j.sha), { headers: ghHeaders(p), cache: "no-store" });
+      if (!br.ok){ var bd = await describeFetchError(br); throw new Error("Lecture échouée (" + ghExplain(br.status, bd) + ")"); }
+      var bj = await br.json();
+      b64 = (bj.content || "").replace(/\s/g, "");
+    }
+    // s\u00e9curit\u00e9 : un fichier en ligne non vide mais illisible n'est JAMAIS pris pour un planning vide
+    // (sinon ce PC effacerait tout et renverrait un fichier vide)
+    if (!b64 && j.size > 0) throw new Error("Lecture échouée (le fichier en ligne n'a pas pu être lu — rien n'a été modifié)");
+    var txt = b64 ? decodeURIComponent(escape(atob(b64))) : "";
+    var data;
+    try { data = txt ? JSON.parse(txt) : {}; }
+    catch(e){ throw new Error("Lecture échouée (le fichier en ligne est abîmé — rien n'a été modifié)"); }
     ghSha[p.repo + "/" + p.path] = j.sha;
-    var txt = decodeURIComponent(escape(atob((j.content || "").replace(/\s/g, ""))));
-    return txt ? JSON.parse(txt) : {};
+    return data;
   }
   async function githubSet(p, dataObj){
     var body = { message: "Planning : mise à jour du " + new Date().toLocaleString("fr-FR"),
