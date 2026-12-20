@@ -321,6 +321,9 @@
   .m-refresh { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--panel); font-size: 20px; }
   .m-status { font-size: 12px; color: var(--green); margin: 6px 2px 8px; }
   .m-status.bad { color: var(--coral); }
+  .m-upd { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 10px 12px; background: #FFF4D6; border: 2px solid #E0A526; border-radius: 12px; font-size: 14px; font-weight: 700; color: #6B4A00; }
+  .m-upd span { flex: 1; }
+  .m-upd button { flex: none; height: 40px; padding: 0 14px; border: none; border-radius: 10px; background: #5B6FA8; color: #fff; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
   .m-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; -webkit-overflow-scrolling: touch; }
   .m-pick { position: relative; display: flex; align-items: center; gap: 10px; background: #FBE3C4; border: 2px solid #E08A2A; border-radius: 14px; padding: 0 14px; margin: 2px 0 10px; height: 52px; cursor: pointer; }
   .m-pick-ico { font-size: 22px; flex: none; }
@@ -1343,6 +1346,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (data.sfWeCredit !== undefined) state.sfWeCredit = data.sfWeCredit;
     if (data.roLink !== undefined) state.roLink = data.roLink;
     if (data.phoneMode !== undefined) state.phoneMode = data.phoneMode;
+    if (data.webPub !== undefined) state.webPub = data.webPub;
   }
   function normalizeState(){
     // ancienne liste d'exemple (6 agents) jamais modifiée et jamais utilisée : on passe à la vraie équipe
@@ -1365,12 +1369,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (!Array.isArray(state.permNames)) state.permNames = [];
     if (!state.permWho || typeof state.permWho !== "object") state.permWho = {};
     if (!state.alertAck || typeof state.alertAck !== "object") state.alertAck = {};
+    if (state.webPub && (typeof state.webPub !== "object" || typeof state.webPub.build !== "string")) state.webPub = null;
     // vacances scolaires vides : on charge les dates officielles intégrées
     if (!state.school || !state.school.length) state.school = builtinSchool(state.startYear);
   }
 
   // ---------- « document » du planning : sert à fusionner les modifications de plusieurs PC ----------
-  var DOC_FIELDS = ["people","holidays","school","startYear","zonesShown","adminCode","quorumWeekday","quorumWeekend","lockP","fetePrev","permNames","permWho","alertAck","reliqDeadline","reliqMax","mobileLink","sfPer","sfMinus","sfWeekend","sfWePer","sfWeCredit","roLink","phoneMode"];
+  var DOC_FIELDS = ["people","holidays","school","startYear","zonesShown","adminCode","quorumWeekday","quorumWeekend","lockP","fetePrev","permNames","permWho","alertAck","reliqDeadline","reliqMax","mobileLink","sfPer","sfMinus","sfWeekend","sfWePer","sfWeCredit","roLink","phoneMode","webPub"];
   function clone(x){ return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
   function stableStringify(x){
     if (x === null || typeof x !== "object") return JSON.stringify(x === undefined ? null : x);
@@ -1746,6 +1751,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     saveLocalCopy();
     if (pendingFromLastTime){ isDirty = true; editSeq++; scheduleFlush(3000); }
     render();
+    // PC connect\u00e9 : la page t\u00e9l\u00e9phone est-elle \u00e0 la version de ce fichier ? (sinon elle est mise \u00e0 jour toute seule)
+    if (syncCode && lastSyncOk) setTimeout(function(){ webPubCheck(false).catch(function(){}); }, 5000);
   }
 
   var isDirty = false;
@@ -1845,6 +1852,81 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   // ---------- page t\u00e9l\u00e9phone : fabrication de index.html depuis ce fichier ----------
   var PUB_KEY = "tableau-service-publish-v1";
+  // Version de ce fichier (date de fabrication) : \u00e0 changer \u00e0 chaque nouvelle version livr\u00e9e.
+  // Un PC qui ouvre une version plus r\u00e9cente que celle de la page t\u00e9l\u00e9phone la met \u00e0 jour tout seul ;
+  // les t\u00e9l\u00e9phones voient alors \u00ab Nouvelle version \u2014 Mettre \u00e0 jour \u00bb.
+  var APP_BUILD = "2026-12-20T12:30:00Z";
+  var WEBPUB = { st: "", msg: "", busy: false, t: 0 };
+  function buildLabel(b){ try { var d = new Date(b); return d.toLocaleDateString("fr-FR") + " \u00e0 " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); } catch(e){ return b; } }
+  function canAutoPublish(){
+    if (WEB_CONSULT_ONLY || !syncCode || syncMoved) return false;
+    var gp = parseSyncCode(syncCode);
+    return gp.ok && gp.kind === "github" && !gp.ro && !gp.dp;
+  }
+  function webPubTarget(){
+    var gp = parseSyncCode(syncCode), saved = {};
+    try { saved = JSON.parse(localStorage.getItem(PUB_KEY) || "{}"); } catch(e){}
+    return { repo: (saved.repo || webRepoGuess(gp) || "").trim(), token: saved.t || gp.token };
+  }
+  function webPubText(){
+    if (WEBPUB.st === "busy") return "\u23f3 Mise \u00e0 jour automatique de la page t\u00e9l\u00e9phone\u2026";
+    if (WEBPUB.st === "ok") return "\u2714 La page t\u00e9l\u00e9phone est \u00e0 jour (version du " + buildLabel(APP_BUILD) + ").";
+    if (WEBPUB.st === "done") return "\u2714 Page t\u00e9l\u00e9phone mise \u00e0 jour automatiquement \u2014 visible sur les t\u00e9l\u00e9phones d'ici 1 \u00e0 2 minutes.";
+    if (WEBPUB.st === "ko" || WEBPUB.st === "old") return "\u26a0 " + WEBPUB.msg;
+    return "";
+  }
+  function webPubShow(){
+    var e = document.getElementById("webpub-st");
+    if (e){ e.textContent = webPubText(); e.style.color = (WEBPUB.st === "ko" || WEBPUB.st === "old") ? "#C0392B" : ""; }
+  }
+  // force : on refait la v\u00e9rification m\u00eame si elle a eu lieu il y a moins de 30 s
+  // forcePut : bouton \u00ab Republier \u00bb (envoi m\u00eame si la page est d\u00e9j\u00e0 \u00e0 jour)
+  async function webPubCheck(force, forcePut){
+    if (!canAutoPublish() || WEBPUB.busy || lastSyncOk === false) return;
+    if (!force && Date.now() - WEBPUB.t < 30000) return;
+    WEBPUB.t = Date.now();
+    var T = webPubTarget(), P = state.webPub || {};
+    if (!/^[^\/\s]+\/[^\/\s]+$/.test(T.repo)){ WEBPUB.st = "ko"; WEBPUB.msg = "D\u00e9p\u00f4t de la page t\u00e9l\u00e9phone inconnu (forme propri\u00e9taire/nom)."; return webPubShow(); }
+    // jamais de retour en arri\u00e8re : un vieux fichier ne remplace pas une page plus r\u00e9cente
+    if (P.build && P.build > APP_BUILD && !forcePut){ WEBPUB.st = "old"; WEBPUB.msg = "La page t\u00e9l\u00e9phone vient d'une version plus r\u00e9cente que ce fichier : ouvrez le dernier Planning_Parametreur.html du partage."; return webPubShow(); }
+    var html; try { html = buildWebIndex(); } catch(e){ WEBPUB.st = "ko"; WEBPUB.msg = e.message; return webPubShow(); }
+    WEBPUB.busy = true;
+    try {
+      var pd = { token: T.token, repo: T.repo, path: "" }, pi = { token: T.token, repo: T.repo, path: "index.html" };
+      // empreinte de index.html par la liste du dossier (sans t\u00e9l\u00e9charger la page)
+      var lr = await fetch(ghUrl(pd) + "?t=" + Date.now(), { headers: ghHeaders(pd), cache: "no-store" });
+      var rem = null;
+      if (lr.ok){ var arr = await lr.json(); if (Array.isArray(arr)) arr.forEach(function(x){ if (x && x.name === "index.html" && x.type === "file") rem = x.sha; }); }
+      else if (lr.status !== 404) throw new Error(publishExplain(lr.status, T.repo));
+      if (!forcePut && rem && P.repo === T.repo && P.sha === rem && P.build === APP_BUILD){ WEBPUB.st = "ok"; }
+      else {
+        var mine = await gitBlobSha(html);
+        if (!forcePut && rem && mine && mine === rem){
+          state.webPub = { build: APP_BUILD, sha: rem, repo: T.repo, at: (P.at || "") }; save(); WEBPUB.st = "ok";
+        } else {
+          if (rem && !(P.repo === T.repo && P.sha === rem)){
+            // page modifi\u00e9e ailleurs ou jamais publi\u00e9e d'ici : on v\u00e9rifie que c'est bien la page du planning
+            var rr = await fetch(ghUrl(pi) + "?t=" + Date.now(), { headers: { "Authorization": "Bearer " + T.token, "Accept": "application/vnd.github.raw+json" }, cache: "no-store" });
+            if (rr.ok){ var old = await rr.text(); if (old.indexOf("WEB_CONSULT_ONLY") < 0) throw new Error("\u00ab index.html \u00bb de " + T.repo + " n'est pas la page du planning : rien n'a \u00e9t\u00e9 remplac\u00e9."); }
+          }
+          WEBPUB.st = "busy"; webPubShow();
+          var body = { message: "Mise \u00e0 jour de la page t\u00e9l\u00e9phone (version " + APP_BUILD + ")", content: utf8ToB64(html) };
+          if (rem) body.sha = rem;
+          var r = await fetch(ghUrl(pi), { method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, ghHeaders(pi)), body: JSON.stringify(body) });
+          if (!r.ok) throw new Error(publishExplain(r.status, T.repo));
+          var j = await r.json();
+          state.webPub = { build: APP_BUILD, sha: (j.content && j.content.sha) || "", repo: T.repo, at: new Date().toLocaleString("fr-FR") };
+          save();
+          WEBPUB.st = "done";
+        }
+      }
+      WEBPUB.msg = "";
+    } catch(e){
+      WEBPUB.st = "ko";
+      WEBPUB.msg = (e && e.name === "TypeError") ? "GitHub injoignable : la page t\u00e9l\u00e9phone sera mise \u00e0 jour plus tard." : ((e && e.message) || String(e));
+    }
+    WEBPUB.busy = false; webPubShow();
+  }
   function webRepoGuess(gp){
     var m = /^https:\/\/([^.\/]+)\.github\.io\/([^\/#?]+)/i.exec(state.mobileLink || "");
     if (m) return m[1] + "/" + m[2];
@@ -3573,7 +3655,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
     function buildPublishCard(){
       var gp = parseSyncCode(syncCode);
-      sec("sync", "\ud83d\udce4 Mettre \u00e0 jour la page t\u00e9l\u00e9phone (index.html)", "Apr\u00e8s chaque nouvelle version du planning, un clic suffit : le fichier index.html est fabriqu\u00e9 ici (sans aucun nom de l'\u00e9quipe) et envoy\u00e9 sur GitHub. Les t\u00e9l\u00e9phones voient la nouvelle version 1 \u00e0 2 minutes apr\u00e8s.");
+      sec("sync", "\ud83d\udce4 Page t\u00e9l\u00e9phone (mise \u00e0 jour automatique)", "Automatique : quand un PC connect\u00e9 ouvre une nouvelle version du planning, la page t\u00e9l\u00e9phone (index.html, sans aucun nom de l'\u00e9quipe) est mise \u00e0 jour toute seule. Les t\u00e9l\u00e9phones affichent alors \u00ab Nouvelle version \u2014 Mettre \u00e0 jour \u00bb. Le bouton sert seulement \u00e0 forcer un nouvel envoi.");
       var pubSaved = {}; try { pubSaved = JSON.parse(localStorage.getItem(PUB_KEY) || "{}"); } catch(e){}
       var r0 = el("div","modal-row");
       var repoIn = document.createElement("input"); repoIn.type = "text"; repoIn.style.flex = "1";
@@ -3582,40 +3664,25 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       tokIn.placeholder = "Cl\u00e9 d'\u00e9criture (vide = cl\u00e9 de synchronisation)"; tokIn.value = pubSaved.t || "";
       r0.appendChild(repoIn); r0.appendChild(tokIn); box.appendChild(r0);
       var r1 = el("div","modal-row");
-      var pub = document.createElement("button"); pub.className = "btn primary"; pub.textContent = "\ud83d\udce4 Publier la version t\u00e9l\u00e9phone";
-      var st = el("span","modal-sub"); st.style.margin = "0 0 0 10px";
-      st.textContent = pubSaved.at ? "Derni\u00e8re publication depuis ce PC : " + pubSaved.at : "";
+      var pub = document.createElement("button"); pub.className = "btn"; pub.textContent = "\ud83d\udce4 Republier maintenant";
+      var st = el("span","modal-sub"); st.id = "webpub-st"; st.style.margin = "0 0 0 10px";
       r1.appendChild(pub); r1.appendChild(st); box.appendChild(r1);
-      // la page en ligne est-elle \u00e0 jour ?
-      (async function(){
-        try {
-          var html = buildWebIndex(), p2 = { token: tokIn.value.trim() || gp.token, repo: repoIn.value.trim(), path: "index.html" };
-          var res = await fetch(ghUrl(p2) + "?t=" + Date.now(), { headers: ghHeaders(p2), cache: "no-store" });
-          if (!res.ok) return;
-          var j = await res.json(), mine = await gitBlobSha(html);
-          if (mine && j.sha) st.innerHTML = mine === j.sha ? "\u2714 La page t\u00e9l\u00e9phone est \u00e0 jour." : "<b style='color:#C0392B'>\u26a0 La page t\u00e9l\u00e9phone n'est pas \u00e0 jour : cliquez sur Publier.</b>";
-        } catch(e){}
-      })();
+      var info = el("div","modal-sub");
+      info.textContent = "Version de ce fichier : " + buildLabel(APP_BUILD) + (state.webPub && state.webPub.build ? " \u00b7 version de la page t\u00e9l\u00e9phone : " + buildLabel(state.webPub.build) : "");
+      box.appendChild(info);
+      webPubShow();
+      if (!WEBPUB.st) st.textContent = "V\u00e9rification de la page t\u00e9l\u00e9phone\u2026";
+      webPubCheck(false).catch(function(){});
       pub.onclick = async function(){
-        var repo = repoIn.value.trim(), tok = tokIn.value.trim() || gp.token;
+        var repo = repoIn.value.trim();
         if (!/^[^\/\s]+\/[^\/\s]+$/.test(repo)){ showToast("D\u00e9p\u00f4t attendu sous la forme propri\u00e9taire/nom", true); return; }
+        if (state.webPub && state.webPub.build > APP_BUILD && !confirm("La page t\u00e9l\u00e9phone vient d'une version plus r\u00e9cente que ce fichier.\nPublier quand m\u00eame cette version plus ancienne ?")) return;
+        try { localStorage.setItem(PUB_KEY, JSON.stringify({ repo: repo, t: tokIn.value.trim(), at: new Date().toLocaleString("fr-FR") })); } catch(e){}
         pub.disabled = true; pub.textContent = "Envoi\u2026";
-        try {
-          var html = buildWebIndex();
-          var p2 = { token: tok, repo: repo, path: "index.html" }, sha = null;
-          var g = await fetch(ghUrl(p2) + "?t=" + Date.now(), { headers: ghHeaders(p2), cache: "no-store" });
-          if (g.ok) sha = (await g.json()).sha;
-          else if (g.status !== 404) throw new Error(publishExplain(g.status, repo));
-          var body = { message: "Mise \u00e0 jour de la page t\u00e9l\u00e9phone", content: utf8ToB64(html) };
-          if (sha) body.sha = sha;
-          var r = await fetch(ghUrl(p2), { method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, ghHeaders(p2)), body: JSON.stringify(body) });
-          if (!r.ok) throw new Error(publishExplain(r.status, repo));
-          var at = new Date().toLocaleString("fr-FR");
-          try { localStorage.setItem(PUB_KEY, JSON.stringify({ repo: repo, t: tokIn.value.trim(), at: at })); } catch(e){}
-          st.textContent = "\u2714 Publi\u00e9 le " + at + " \u2014 visible sur les t\u00e9l\u00e9phones d'ici 1 \u00e0 2 minutes.";
-          showToast("\u2714 Page t\u00e9l\u00e9phone mise \u00e0 jour sur GitHub");
-        } catch(e){ showToast("\u26a0 " + e.message, true); st.textContent = "\u26a0 " + e.message; }
-        pub.disabled = false; pub.textContent = "\ud83d\udce4 Publier la version t\u00e9l\u00e9phone";
+        await webPubCheck(true, true);
+        if (WEBPUB.st === "done") showToast("\u2714 Page t\u00e9l\u00e9phone mise \u00e0 jour sur GitHub");
+        else if (WEBPUB.st === "ko") showToast("\u26a0 " + WEBPUB.msg, true);
+        pub.disabled = false; pub.textContent = "\ud83d\udce4 Republier maintenant";
       };
     }
     function syncCodeOf(link){ var m = /#code=([^&]+)/.exec(link || ""); try { return m ? decodeURIComponent(m[1]) : ""; } catch(e){ return ""; } }
@@ -4063,6 +4130,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (syncCode) hd.appendChild(rf);
     w.appendChild(hd);
     var st = el("div","m-status" + (lastSyncOk === false || syncMoved ? " bad" : "")); st.textContent = "● " + mobileStatusText(); w.appendChild(st);
+    // page en ligne plus ancienne que la derni\u00e8re version publi\u00e9e par un PC : proposer la mise \u00e0 jour
+    if (WEB_CONSULT_ONLY && state.webPub && typeof state.webPub.build === "string" && state.webPub.build > APP_BUILD){
+      var up = el("div","m-upd"), upTxt = el("span","");
+      var vm = /[?&]v=([^&#]*)/.exec(location.search), tried = "";
+      try { tried = vm ? decodeURIComponent(vm[1]) : ""; } catch(e){}
+      upTxt.textContent = tried === state.webPub.build ? "La nouvelle version arrive : r\u00e9essayez dans 1 \u00e0 2 minutes." : "Nouvelle version du planning.";
+      var upB = document.createElement("button"); upB.type = "button"; upB.textContent = "Mettre \u00e0 jour";
+      upB.onclick = function(){ location.replace(location.pathname + "?v=" + encodeURIComponent(state.webPub.build) + "&t=" + Date.now() + location.hash); };
+      up.appendChild(upTxt); up.appendChild(upB); w.appendChild(up);
+    }
 
     // pas encore de code : écran d'installation
     if (!syncCode){
