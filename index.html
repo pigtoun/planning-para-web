@@ -457,6 +457,7 @@
   .gen-g.new { background: var(--coral); color: #fff; } .gen-g.new.res { background: #F4B3A6; color: #8A2A18; }
   .gen-key { display: flex; gap: 8px; margin: 8px 0 0; }
   .gen-warn { margin-top: 12px; padding: 10px 14px; border: 1px solid #E0A526; background: #FFF4D6; border-radius: 10px; font-size: 13px; }
+  .gauge-gap { font-size: 17px; font-weight: 800; line-height: 1.25; }
   .gen-rules select { height: 32px; font: inherit; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--panel); padding: 0 6px; }
   .gen-rules input { width: 17px; height: 17px; }
   .gen-runs { width: 100%; color: var(--muted); }
@@ -1180,6 +1181,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var o = objectiveToDate(person, annual), done = kind === "RES" ? o.rDone : o.gDone;
     var line = el("div","gauge-reliq obj " + (done >= o.obj ? "ok" : "late"));
     line.innerHTML = "à fin " + o.monthLabel.toLowerCase().slice(0,4) + (o.monthLabel.length > 4 ? "." : "") + " : <b>" + fmt1(done) + "</b> / obj. " + o.obj;
+    if (kind !== "RES"){   // écart à l'objectif, écrit en dessous
+      var gap = roundTo1(done - o.obj), gd = el("div","gauge-gap");
+      gd.textContent = (gap > 0 ? "+" : gap < 0 ? "\u2212" : "") + fmt1(Math.abs(gap)); line.appendChild(gd);
+    }
     line.title = "Objectif à date (comme le logiciel officiel), jusqu'à fin " + o.monthLabel.toLowerCase() + " :\n"
       + annual + " × (" + o.elapsed + " jours écoulés − " + o.pTaken + " j. de permission − " + o.sfTaken + " j. de stage/formation" + (o.weSf ? " − " + o.weSf + " j. de week-end en semaine de SF" : "") + ") ÷ (" + o.yearDays + " − " + o.droitP + (o.pBefore ? " de droit restant apr\u00e8s l'arriv\u00e9e" : " de droit") + (o.reliq ? " − " + o.reliq + " de reliquat" : "") + ") = " + o.obj
       + (o.partial ? "\n" + presenceLabel(person) + " : seuls ses jours de pr\u00e9sence comptent, objectifs au prorata" : "")
@@ -1955,7 +1960,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // Version de ce fichier (date de fabrication) : \u00e0 changer \u00e0 chaque nouvelle version livr\u00e9e.
   // Un PC qui ouvre une version plus r\u00e9cente que celle de la page t\u00e9l\u00e9phone la met \u00e0 jour tout seul ;
   // les t\u00e9l\u00e9phones voient alors \u00ab Nouvelle version \u2014 Mettre \u00e0 jour \u00bb.
-  var APP_BUILD = "2026-12-24T20:10:00Z";
+  var APP_BUILD = "2026-12-24T20:20:00Z";
   var WEBPUB = { st: "", msg: "", busy: false, t: 0 };
   function buildLabel(b){ try { var d = new Date(b); return d.toLocaleDateString("fr-FR") + " \u00e0 " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); } catch(e){ return b; } }
   function canAutoPublish(){
