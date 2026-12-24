@@ -457,6 +457,9 @@
   .gen-g.new { background: var(--coral); color: #fff; } .gen-g.new.res { background: #F4B3A6; color: #8A2A18; }
   .gen-key { display: flex; gap: 8px; margin: 8px 0 0; }
   .gen-warn { margin-top: 12px; padding: 10px 14px; border: 1px solid #E0A526; background: #FFF4D6; border-radius: 10px; font-size: 13px; }
+  .gen-rules select { height: 32px; font: inherit; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--panel); padding: 0 6px; }
+  .gen-rules input { width: 17px; height: 17px; }
+  .gen-runs { width: 100%; color: var(--muted); }
   .gen-perm { margin-top: 12px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 10px; font-size: 13px; line-height: 1.6; }
   .gen-perm .ko { color: #A33A26; font-weight: 700; }
   .gen-warn ul { margin: 4px 0 0; padding-left: 18px; }
@@ -1900,7 +1903,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // Version de ce fichier (date de fabrication) : \u00e0 changer \u00e0 chaque nouvelle version livr\u00e9e.
   // Un PC qui ouvre une version plus r\u00e9cente que celle de la page t\u00e9l\u00e9phone la met \u00e0 jour tout seul ;
   // les t\u00e9l\u00e9phones voient alors \u00ab Nouvelle version \u2014 Mettre \u00e0 jour \u00bb.
-  var APP_BUILD = "2026-12-24T18:30:00Z";
+  var APP_BUILD = "2026-12-24T18:45:00Z";
   var WEBPUB = { st: "", msg: "", busy: false, t: 0 };
   function buildLabel(b){ try { var d = new Date(b); return d.toLocaleDateString("fr-FR") + " \u00e0 " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); } catch(e){ return b; } }
   function canAutoPublish(){
@@ -2347,7 +2350,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     nav.appendChild(prev); nav.appendChild(title); nav.appendChild(next);
     if (!isReadOnlyCode()){
-      var gb = document.createElement("button"); gb.type = "button"; gb.className = "btn gen-btn"; gb.textContent = "✨ Créer les gardes";
+      var gb = document.createElement("button"); gb.type = "button"; gb.className = "btn gen-btn"; gb.textContent = "✨ Garde du jour";
       gb.title = "Propose les gardes des jours encore vides de ce mois (aperçu avant de poser)"; gb.onclick = openGenerator; nav.appendChild(gb);
       if (genUndo && genUndo.month === state.monthIndex){
         var gu = document.createElement("button"); gu.type = "button"; gu.className = "btn gen-undo"; gu.textContent = "↶ Annuler la création"; gu.onclick = genCancelLast; nav.appendChild(gu);
@@ -3363,9 +3366,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // But : même écart à l'objectif de gardes pour tous, même nombre de week-ends / fériés, rythme régulier.
   // Rien n'est posé avant validation ; les gardes déjà posées et la ligne Permanents ne sont pas modifiées.
   var genUndo = null;
-  function genOpts(){
-    var m = parseInt(state.genMax, 10), r = parseInt(state.genRest, 10);
-    return { max: m >= 1 && m <= 3 ? m : 2, rest: r >= 2 && r <= 7 ? r : 2, mid: state.genResMid === true, perm: state.genPermRest !== false };
+  // règles propres à chaque agent ; tant qu'un agent n'est pas réglé : 48h d'affilée, 48h de repos
+  function genRule(p){
+    function num(v, d, a, b){ v = parseInt(v, 10); if (isNaN(v)) v = parseInt(d, 10); return v >= a && v <= b ? v : 2; }
+    return { max: num(p.gMax, state.genMax, 1, 3), rest: num(p.gRest, state.genRest, 2, 7),
+      mid: p.gMid !== undefined ? !!p.gMid : state.genResMid === true, perm: p.gPerm !== undefined ? !!p.gPerm : state.genPermRest !== false };
   }
   function genIso(dn){ return new Date(dn * 86400000).toISOString().slice(0,10); }
   function genMonth(){
@@ -3387,8 +3392,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (man || auto["__rest|" + name + "|" + y]) return 60;
     return 10;
   }
-  function genCompute(opts, seed){
-    var M = genMonth(), A = state.people, E = state.entries, nA = A.length, REST = opts.rest, MAX = opts.max;
+  function genCounters(){
+    var M = genMonth(), A = state.people, W = GARDE_W;
+    function code(name, dn){ return state.entries[entryKey(name, genIso(dn))] || ''; }
+      var ws2 = M.counted ? weHolStats() : null;
+      return A.map(function(p){
+        var q = M.counted ? gardeQuotaFor(p).quota : 0, o = M.counted ? objectiveToDate(p, q) : null, g = 0, w = 0;
+        for (var d = M.from; d < M.to; d++){ var c = code(p.name, d); if (W[c]){ g += W[c]; if (isWeekendOrHolidayDate(genIso(d))) w++; } }
+        var x = ws2 ? ws2.list.filter(function(z){ return z.name === p.name; })[0] : null;
+        return { name: p.name, month: g, monthWe: w, done: o ? o.gDone : null, obj: o ? o.obj : null, res: o ? o.rDone : null, we: x && x.present ? x.scaled : null };
+      });
+    }
+  function genCompute(seed){
+    var M = genMonth(), A = state.people, E = state.entries, nA = A.length, R = A.map(genRule);
     var W = GARDE_W, todayN = dayNumIso(localIsoFromDate(new Date())), warn = [], s, a, i;
     function code(name, dn){ return E[entryKey(name, genIso(dn))] || ""; }
     // jours à couvrir
@@ -3419,7 +3435,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     // repos autour des permissions (souhaité, pas obligatoire) : 48h avant, ou 48h après, ou 24h avant + 24h après ;
     // à défaut, 24h avant ou 24h après suffit ; aucun repos autour = à éviter
     var perms = [];
-    if (opts.perm) A.forEach(function(p, k){
+    A.forEach(function(p, k){
+      if (!R[k].perm) return;
       for (var d = M.from - 2; d < M.to + 2; d++){
         if (code(p.name, d) !== "P") continue;
         var d1 = d, d2 = d; while (code(p.name, d1 - 1) === "P") d1--; while (code(p.name, d2 + 1) === "P") d2++;
@@ -3480,13 +3497,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       for (k = 0; k < nA; k++) if (usable[k]){ var dg = g[k] - sg / ng; c += 40 * dg * dg; if (w[k] !== null){ var dw = w[k] - sw / nw; c += 25 * dw * dw; } }
       for (k = 0; k < nA; k++){
         var l = L[k]; l.sort(function(p, q){ return p - q; });
-        for (j = 1, run1 = 1; j < l.length; j++){
-          var df = l[j] - l[j-1], r = df - 1;
-          run1 = df === 1 ? run1 + 1 : 1;
-          if (run1 > MAX || r === 1) c += 2000000;          // trop d'affilée, ou 24h de repos seulement : interdit
-          else if (r > 0 && r < REST) c += 2000 * (REST - r);
-          if (run1 === 3) c += 10;                          // 72h : permis, mais pas recherché
-          c += 12 / df;
+        // priorité aux gardes de 48h ; 24h ou 72h seulement pour combler
+        for (j = 0, run1 = 0; j < l.length; j++){
+          run1++;
+          var df = j + 1 < l.length ? l[j+1] - l[j] : 0;
+          if (df === 1) continue;
+          if (run1 > R[k].max) c += 2000000 * (run1 - R[k].max);
+          else if (run1 === 1 && R[k].max > 1) c += l[j] === M.to - 1 ? 25 : 70;   // dernier jour du mois : peut continuer le mois suivant
+          else if (run1 === 3) c += 45;
+          run1 = 0;
+          if (df === 2) c += 2000000;                                  // 24h de repos seulement : interdit
+          else if (df && df - 1 < R[k].rest) c += 2000 * (R[k].rest - df + 1);
+          if (df) c += 24 / df;
         }
       }
       for (k = 0; k < perms.length; k++) c += [0, 40, 220][permRest(perms[k], L[perms[k].a]).miss];
@@ -3494,7 +3516,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var nd = needs[k], ln = L[nd.a];
         if (ln.indexOf(nd.dn) > -1) continue;
         var fin = ln.indexOf(nd.dn - 1) > -1;
-        c += !fin && !opts.mid ? 8000 : (fin ? 150 : 300) + (nd.D ? 5000 : 0);
+        c += !fin && !R[nd.a].mid ? 8000 : (fin ? 150 : 300) + (nd.D ? 5000 : 0);
       }
       return c;
     }
@@ -3503,20 +3525,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     function rnd(){ rs = (Math.imul(rs, 1664525) + 1013904223) >>> 0; return rs / 4294967296; }
     var best = null, bestC = Infinity, nS = slots.length;
     for (var run = 0; run < 10 && nS && nA; run++){
-      var x = opt.map(function(l){ return l.length ? l[Math.floor(rnd() * l.length)] : -1; }), cx = cost(x), IT = 14000;
+      var x = opt.map(function(l){ return l.length ? l[Math.floor(rnd() * l.length)] : -1; }), cx = cost(x), IT = 26000;
       for (i = 0; i < IT; i++){
-        var T = 150 * Math.pow(0.003, i / IT), s1 = Math.floor(rnd() * nS), o1 = x[s1], s2 = -1, o2 = -1;
-        if (!opt[s1].length) continue;
-        if (rnd() < 0.5){
-          s2 = Math.floor(rnd() * nS); o2 = x[s2];
-          if (o1 === o2 || (o2 >= 0 && can[s1][o2] < 0) || (o1 >= 0 && can[s2][o1] < 0)) continue;
-          x[s1] = o2; x[s2] = o1;
-        } else {
-          var nv = rnd() < 0.04 ? -1 : opt[s1][Math.floor(rnd() * opt[s1].length)]; if (nv === o1) continue;
-          x[s1] = nv;
-        }
-        var c2 = cost(x), dl = c2 - cx;
-        if (dl <= 0 || rnd() < Math.exp(-dl / T)) cx = c2; else { x[s1] = o1; if (s2 >= 0) x[s2] = o2; }
+        var T = 200 * Math.pow(0.003, i / IT), len = 1 + Math.floor(rnd() * 3), s1 = Math.floor(rnd() * nS), mode = rnd(), old = [], ok = true, z;
+        function put(q, v){ if (q < 0 || q >= nS || (v >= 0 && can[q][v] < 0)){ ok = false; return; } if (x[q] !== v){ old.push(q, x[q]); x[q] = v; } }
+        if (mode < 0.55){                                             // donner un bloc à un agent
+          var nv = rnd() < 0.03 ? -1 : Math.floor(rnd() * nA);
+          for (z = 0; z < len; z++) put(s1 + z, nv);
+        } else if (mode < 0.8){                                       // échanger deux blocs
+          var s2 = Math.floor(rnd() * nS);
+          if (Math.abs(s2 - s1) < len || s1 + len > nS || s2 + len > nS) continue;
+          for (z = 0; z < len && ok; z++){ var v1 = x[s1 + z], v2 = x[s2 + z]; put(s1 + z, v2); put(s2 + z, v1); }
+        } else if (s1 + 1 < nS) put(s1, x[s1 + 1]); else put(s1, x[s1 - 1] === undefined ? -1 : x[s1 - 1]);   // déplacer une limite
+        var c2 = ok && old.length ? cost(x) : Infinity, dl = c2 - cx;
+        if (old.length && (dl <= 0 || rnd() < Math.exp(-dl / T))) cx = c2; else for (z = old.length - 2; z >= 0; z -= 2) x[old[z]] = old[z+1];
         if (cx < bestC - 1e-9){ bestC = cx; best = x.slice(); }
       }
     }
@@ -3529,10 +3551,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (code(p.name, sl.dn) === "D") warn.push(frDate(sl.iso) + " : " + p.name + " est mis de garde malgré son désidérata (personne d'autre possible).");
     });
     var all = fixed.map(function(l, k){ return l.concat(news[k]).sort(function(p, q){ return p - q; }); });
-    all.forEach(function(l, k){ for (var j = 1; j < l.length; j++){ var r = l[j] - l[j-1] - 1; if (r > 0 && r < REST && (news[k].indexOf(l[j]) > -1 || news[k].indexOf(l[j-1]) > -1)) warn.push(A[k].name + " : seulement " + r * 24 + "h de repos entre le " + frDate(genIso(l[j-1])) + " et le " + frDate(genIso(l[j])) + "."); } });
+    all.forEach(function(l, k){ for (var j = 1; j < l.length; j++){ var r = l[j] - l[j-1] - 1; if (r > 0 && r < R[k].rest && (news[k].indexOf(l[j]) > -1 || news[k].indexOf(l[j-1]) > -1)) warn.push(A[k].name + " : seulement " + r * 24 + "h de repos entre le " + frDate(genIso(l[j-1])) + " et le " + frDate(genIso(l[j])) + "."); } });
     needs.forEach(function(nd){
       if (all[nd.a].indexOf(nd.dn) > -1) return;
-      if (!opts.mid && all[nd.a].indexOf(nd.dn - 1) < 0){
+      if (!R[nd.a].mid && all[nd.a].indexOf(nd.dn - 1) < 0){
         warn.push(frDate(genIso(nd.dn)) + " — « " + nd.text + " » : " + A[nd.a].name + " n'a pu être mis ni de garde, ni de réserve en fin de garde. Réserve en plein repos non autorisée (Paramètres → Règles).");
         return;
       }
@@ -3546,31 +3568,41 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         : r.av === 2 && r.ap === 2 ? "48h de repos avant et après" : r.av === 2 ? "48h de repos avant" : r.ap === 2 ? "48h de repos après" : "24h de repos avant et 24h après";
       return { ok: r.miss < 2, text: t };
     });
+    // durée des gardes du mois (blocs d'affilée)
+    var runs = [0, 0, 0, 0];
+    all.forEach(function(l){ for (var j = 0, n = 0; j < l.length; j++){ n++; if (l[j+1] === l[j] + 1) continue; if (l[j] >= M.from && l[j] - n + 1 < M.to) runs[Math.min(3, n)]++; n = 0; } });
     // compteurs avant / après, avec les vrais calculs du planning
-    function counters(){
-      var ws2 = M.counted ? weHolStats() : null;
-      return A.map(function(p){
-        var q = M.counted ? gardeQuotaFor(p).quota : 0, o = M.counted ? objectiveToDate(p, q) : null, g = 0, w = 0;
-        for (var d = M.from; d < M.to; d++){ var c = code(p.name, d); if (W[c]){ g += W[c]; if (isWeekendOrHolidayDate(genIso(d))) w++; } }
-        var x = ws2 ? ws2.list.filter(function(z){ return z.name === p.name; })[0] : null;
-        return { name: p.name, month: g, monthWe: w, done: o ? o.gDone : null, obj: o ? o.obj : null, res: o ? o.rDone : null, we: x && x.present ? x.scaled : null };
-      });
-    }
-    var before = counters(), after, old = {};
-    try { Object.keys(set).forEach(function(k){ old[k] = E[k]; E[k] = set[k]; }); after = counters(); }
+    var before = genCounters(), after, old = {};
+    try { Object.keys(set).forEach(function(k){ old[k] = E[k]; E[k] = set[k]; }); after = genCounters(); }
     finally { Object.keys(old).forEach(function(k){ if (old[k] === undefined) delete E[k]; else E[k] = old[k]; }); }
-    return { M: M, set: set, warn: warn, perms: permInfo, before: before, after: after, nG: nG, nR: nR, slots: nS, past: skippedPast, sig: genSig(), cost: bestC };
+    return { M: M, set: set, clear: {}, runs: runs, warn: warn, perms: permInfo, before: before, after: after, nG: nG, nR: nR, slots: nS, past: skippedPast, sig: genSig(), cost: bestC };
+  }
+  // redo : on retire d'abord les gardes des agents déjà posées sur les jours à venir du mois (et les réserves liées à une annotation)
+  function genPlan(seed, redo){
+    if (!redo) return genCompute(seed);
+    var M = genMonth(), E = state.entries, today = dayNumIso(localIsoFromDate(new Date())), clear = {}, plan, before;
+    state.people.forEach(function(p){ for (var d = Math.max(M.from, today); d < M.to; d++){
+      var iso = genIso(d), k = entryKey(p.name, iso), v = E[k];
+      if (GARDE_W[v] || (v === "RES" && (state.notes || []).some(function(n){ return n.people.indexOf(p.name) > -1 && noteCovers(n, iso); }))) clear[k] = v;
+    } });
+    before = genCounters();
+    try { Object.keys(clear).forEach(function(k){ delete E[k]; }); plan = genCompute(seed); }
+    finally { Object.keys(clear).forEach(function(k){ E[k] = clear[k]; }); }
+    plan.before = before; plan.clear = clear; plan.sig = genSig();
+    return plan;
   }
   function openGenerator(){
     if (state.adminCode){
-      var entered = prompt("Code administrateur requis pour créer les gardes :");
+      var entered = prompt("Code administrateur requis pour la garde du jour :");
       if (entered === null) return;
       if (entered !== state.adminCode){ showToast("Code incorrect.", true); return; }
     }
     state.genOpen = { seed: 1, plan: null }; render();
   }
   function genApply(plan){
-    var u = {}; Object.keys(plan.set).forEach(function(k){ u[k] = { old: state.entries[k], now: plan.set[k] }; state.entries[k] = plan.set[k]; });
+    var u = {};
+    Object.keys(plan.clear).forEach(function(k){ u[k] = { old: state.entries[k], now: undefined }; delete state.entries[k]; });
+    Object.keys(plan.set).forEach(function(k){ u[k] = { old: u[k] ? u[k].old : state.entries[k], now: plan.set[k] }; state.entries[k] = plan.set[k]; });
     genUndo = { keys: u, month: state.monthIndex }; state.genOpen = null; save(); render();
     showToast("✔ " + fmt1(plan.nG) + " gardes posées" + (plan.nR ? " et " + plan.nR + " réserve" + (plan.nR > 1 ? "s" : "") : ""));
   }
@@ -3580,16 +3612,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     genUndo = null; save(); render(); showToast("Création annulée");
   }
   function buildGenModal(){
-    var G = state.genOpen, opts = genOpts(), overlay = el("div","modal-overlay");
+    var G = state.genOpen, overlay = el("div","modal-overlay");
     function close(){ state.genOpen = null; render(); }
     overlay.onclick = function(ev){ if (ev.target === overlay) close(); };
     var modal = el("div","modal gen-modal"); overlay.appendChild(modal);
-    if (!G.plan) G.plan = genCompute(opts, G.seed);
+    if (!G.plan) G.plan = genPlan(G.seed, G.redo);
     var P = G.plan, M = P.M;
-    var h2 = document.createElement("h2"); h2.textContent = "✨ Créer les gardes — " + monthsList()[state.monthIndex].toLowerCase(); modal.appendChild(h2);
-    var sub = el("div","modal-sub"); sub.textContent = "Aperçu : rien n'est encore posé. Les gardes déjà posées et la ligne Permanents ne changent pas."; modal.appendChild(sub);
+    var h2 = document.createElement("h2"); h2.textContent = "✨ Garde du jour — " + monthsList()[state.monthIndex].toLowerCase(); modal.appendChild(h2);
+    var sub = el("div","modal-sub"); sub.textContent = "Aperçu : rien n'est encore posé. " + (G.redo ? "" : "Les gardes déjà posées ne changent pas. ") + "La ligne Permanents n'est jamais modifiée. Règles de chaque agent : Paramètres → Règles."; modal.appendChild(sub);
     var row = el("div","gen-opts");
-    row.textContent = "Règles : " + opts.max * 24 + "h d'affilée au maximum · " + opts.rest * 24 + "h de repos minimum · réserve en plein repos " + (opts.mid ? "autorisée" : "interdite") + " · réglables dans Paramètres → Règles.";
+    var rl = document.createElement("label"), rc = document.createElement("input"); rc.type = "checkbox"; rc.className = "gen-redo"; rc.checked = !!G.redo;
+    rc.onchange = function(){ G.redo = rc.checked; G.plan = null; render(); };
+    rl.appendChild(rc); rl.appendChild(document.createTextNode(" Refaire tout le mois (remplace aussi les gardes déjà posées des agents, à partir d'aujourd'hui)")); row.appendChild(rl);
+    var ri = el("div","gen-runs"); ri.textContent = "Gardes de 48h : " + P.runs[2] + "  ·  24h : " + P.runs[1] + "  ·  72h : " + P.runs[3]; row.appendChild(ri);
     modal.appendChild(row);
 
     if (!P.slots && !P.nR){
@@ -3598,12 +3633,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     // compteurs
     var t = document.createElement("table"); t.className = "gen-tab";
     function sign(v){ return (v > 0 ? "+" : v < 0 ? "−" : "") + fmt1(Math.abs(v)); }
-    var hd = M.counted ? ["Agent","Gardes du mois","Total fait / objectif","Écart avant","Écart après","Week-ends et fériés"] : ["Agent","Gardes du mois","Week-ends et fériés"];
+    var hd = M.counted ? ["Agent","Gardes du mois","Total fait / objectif","Écart avant","Écart après","Week-ends et fériés","Maximum d'affilée"] : ["Agent","Gardes du mois","Week-ends et fériés","Maximum d'affilée"];
     var tr = document.createElement("tr"); hd.forEach(function(x){ var th = document.createElement("th"); th.textContent = x; tr.appendChild(th); }); t.appendChild(tr);
     P.after.forEach(function(r, k){
       var b = P.before[k], c = [r.name, fmt1(r.month)], e = document.createElement("tr");
       if (M.counted) c.push(fmt1(r.done) + " / " + r.obj, sign(b.done - b.obj), sign(r.done - r.obj), r.we === null ? "–" : fmt1(b.we) + " → " + fmt1(r.we));
       else c.push(String(r.monthWe));
+      c.push(genRule(state.people[k]).max * 24 + "h");
       c.forEach(function(x, j){ var td = document.createElement("td"); td.textContent = x; if (M.counted && j === 4) td.className = "gen-gap"; e.appendChild(td); });
       t.appendChild(e);
     });
@@ -3616,7 +3652,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var iso = genIso(dn), c = el("div","gen-day" + (isWeekendOrHolidayDate(iso) ? " we" : "")), nb = el("span","gen-num"); nb.textContent = dn - M.from + 1; c.appendChild(nb);
       var any = false;
       state.people.map(function(p){ return p.name; }).concat([PERM_NAME]).forEach(function(n){
-        var k = entryKey(n, iso), v = P.set[k] || state.entries[k]; if (GARDE_CODES.indexOf(v) < 0) return;
+        var k = entryKey(n, iso), v = P.set[k] || (P.clear[k] ? "" : state.entries[k]); if (GARDE_CODES.indexOf(v) < 0) return;
         if (v !== "RES") any = true;
         var g = el("span","gen-g" + (P.set[k] ? " new" : "") + (v === "RES" ? " res" : ""));
         g.textContent = (n === PERM_NAME ? (state.permWho[iso] || "Permanent") : n) + (v === "JN" ? "" : " " + codeShort(v)); c.appendChild(g);
@@ -4259,23 +4295,25 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     relRow2.appendChild(relLab2); relRow2.appendChild(relMax); relRow2.appendChild(relU); box.appendChild(relRow2);
 
     // ---- verrouillage des permissions ----
-    sec("rules", "✨ Création automatique des gardes", "Règles suivies par le bouton « Créer les gardes ». Un agent n'a jamais 24h de repos seulement entre deux gardes.");
+    sec("rules", "✨ Garde du jour — règles de chaque agent", "Règles suivies par le bouton « Garde du jour », propres à chaque agent. Le bouton cherche d'abord des gardes de 48h ; 24h et 72h servent à combler. Jamais 24h de repos seulement entre deux gardes.");
     (function(){
-      var o = genOpts();
-      function pick(label, vals, cur, fn, cls){
-        var r = el("div","modal-row"), sp = el("span",""), se = document.createElement("select"); sp.textContent = label; sp.style.flex = "1"; se.className = cls; se.style.width = "110px";
-        vals.forEach(function(v){ var op = document.createElement("option"); op.value = v; op.textContent = v * 24 + "h"; if (v === cur) op.selected = true; se.appendChild(op); });
-        se.onchange = function(){ fn(parseInt(se.value, 10)); save(); render(); };
-        r.appendChild(sp); r.appendChild(se); box.appendChild(r);
-      }
-      pick("Gardes d'affilée au maximum (choisir 72h pour les autoriser)", [1,2,3], o.max, function(v){ state.genMax = v; }, "gen-max");
-      pick("Repos minimum entre deux gardes", [2,3,4,5], o.rest, function(v){ state.genRest = v; }, "gen-min");
-      var lr = document.createElement("label"); lr.className = "lock-row";
-      var cr = document.createElement("input"); cr.type = "checkbox"; cr.className = "gen-mid"; cr.checked = o.mid; cr.onchange = function(){ state.genResMid = cr.checked; save(); render(); };
-      lr.appendChild(cr); lr.appendChild(document.createTextNode(" Autoriser une réserve en plein milieu d'un repos (sinon : seulement à la fin d'une garde)")); box.appendChild(lr);
-      var lp = document.createElement("label"); lp.className = "lock-row";
-      var cp = document.createElement("input"); cp.type = "checkbox"; cp.className = "gen-prest"; cp.checked = o.perm; cp.onchange = function(){ state.genPermRest = cp.checked; save(); render(); };
-      lp.appendChild(cp); lp.appendChild(document.createTextNode(" Chercher du repos autour des permissions : 48h avant ou après, ou 24h de chaque côté, sinon 24h d'un seul côté (si possible)")); box.appendChild(lp);
+      var t = document.createElement("table"); t.className = "gen-tab gen-rules";
+      var h = document.createElement("tr"); ["Agent","Maximum d'affilée","Repos minimum","Réserve en plein repos","Repos autour des permissions"].forEach(function(x){ var th = document.createElement("th"); th.textContent = x; h.appendChild(th); }); t.appendChild(h);
+      state.people.forEach(function(p){
+        var r = genRule(p), tr = document.createElement("tr"), n = document.createElement("td"); n.textContent = p.name; tr.appendChild(n);
+        function cell(e, title){ var td = document.createElement("td"); e.title = p.name + " — " + title; td.appendChild(e); tr.appendChild(td); }
+        function pick(vals, cur, key, title){
+          var se = document.createElement("select"); vals.forEach(function(v){ var o = document.createElement("option"); o.value = v; o.textContent = v * 24 + "h"; if (v === cur) o.selected = true; se.appendChild(o); });
+          se.className = key; se.onchange = function(){ p[key] = parseInt(se.value, 10); save(); render(); }; cell(se, title);
+        }
+        function tick(cur, key, title){ var c = document.createElement("input"); c.type = "checkbox"; c.className = key; c.checked = cur; c.onchange = function(){ p[key] = c.checked; save(); render(); }; cell(c, title); }
+        pick([1,2,3], r.max, "gMax", "gardes d'affilée au maximum (72h = autorisé seulement si choisi)");
+        pick([2,3,4,5], r.rest, "gRest", "repos minimum entre deux gardes");
+        tick(r.mid, "gMid", "autoriser une réserve en plein milieu d'un repos (sinon : seulement à la fin d'une garde)");
+        tick(r.perm, "gPerm", "chercher du repos avant ou après ses permissions (si possible)");
+        t.appendChild(tr);
+      });
+      box.appendChild(t);
     })();
     sec("rules", "Verrouillage des permissions");
     var lockLab = document.createElement("label"); lockLab.className = "lock-row";
