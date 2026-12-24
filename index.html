@@ -1916,7 +1916,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // Version de ce fichier (date de fabrication) : \u00e0 changer \u00e0 chaque nouvelle version livr\u00e9e.
   // Un PC qui ouvre une version plus r\u00e9cente que celle de la page t\u00e9l\u00e9phone la met \u00e0 jour tout seul ;
   // les t\u00e9l\u00e9phones voient alors \u00ab Nouvelle version \u2014 Mettre \u00e0 jour \u00bb.
-  var APP_BUILD = "2026-12-24T19:30:00Z";
+  var APP_BUILD = "2026-12-24T19:45:00Z";
   var WEBPUB = { st: "", msg: "", busy: false, t: 0 };
   function buildLabel(b){ try { var d = new Date(b); return d.toLocaleDateString("fr-FR") + " \u00e0 " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); } catch(e){ return b; } }
   function canAutoPublish(){
@@ -3406,6 +3406,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (man || auto["__rest|" + name + "|" + y]) return 60;
     return 10;
   }
+  // part de week-ends / fériés attendue à la fin du mois, en tenant compte des vacances (même principe que l'objectif de gardes) :
+  // un week-end passé en permission n'est pas à rattraper ; celui qui n'a pas encore pris les siennes en fait un peu plus maintenant
+  function genWeShare(p, M){
+    var pr = presenceFor(p, M.y), all = 0, tot = 0, el = 0, off = 0;
+    for (var d = pr.y0; d < pr.y1; d++){
+      var iso = genIso(d); if (!isWeekendOrHolidayDate(iso)) continue;
+      all++; if (d < pr.start) continue;
+      tot++; if (d < M.to){ el++; if (state.entries[entryKey(p.name, iso)] === "P") off++; }
+    }
+    if (!all || !tot) return 0;
+    var droit = ((p.quotaP !== undefined && p.quotaP !== null) ? +p.quotaP || 0 : 65) * all / pr.yearDays;   // permissions qui tombent en moyenne un week-end
+    return (tot / all) * Math.max(0, el - off) / Math.max(1, tot - Math.min(droit, tot * 0.6));
+  }
   function genCounters(){
     var M = genMonth(), A = state.people, W = GARDE_W;
     function code(name, dn){ return state.entries[entryKey(name, genIso(dn))] || ''; }
@@ -3414,7 +3427,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var q = M.counted ? gardeQuotaFor(p).quota : 0, o = M.counted ? objectiveToDate(p, q) : null, g = 0, w = 0;
         for (var d = M.from; d < M.to; d++){ var c = code(p.name, d); if (W[c]){ g += W[c]; if (isWeekendOrHolidayDate(genIso(d))) w++; } }
         var x = ws2 ? ws2.list.filter(function(z){ return z.name === p.name; })[0] : null;
-        return { name: p.name, month: g, monthWe: w, done: o ? o.gDone : null, obj: o ? o.obj : null, res: o ? o.rDone : null, we: x && x.present ? x.scaled : null };
+        return { name: p.name, month: g, monthWe: w, done: o ? o.gDone : null, obj: o ? o.obj : null, res: o ? o.rDone : null, we: x && x.present ? x.count : null, weS: x && x.present ? genWeShare(p, M) : 0 };
       });
     }
   function genCompute(seed){
@@ -3480,20 +3493,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       });
     });
     // point de départ : les mêmes compteurs que ceux affichés dans le planning
-    var base = [], weB = [], weInc = [];
+    var base = [], weB = [], weS = [];
     if (M.counted){
       var ws = weHolStats();
       A.forEach(function(p){
         var o = objectiveToDate(p, gardeQuotaFor(p).quota), x = ws.list.filter(function(q){ return q.name === p.name; })[0];
-        base.push(o.gDone - o.obj); weB.push(x && x.present ? x.scaled : null); weInc.push(x && x.present && x.frac > 0 ? 1 / x.frac : 1);
+        base.push(o.gDone - o.obj); weB.push(x && x.present ? x.count : null); weS.push(genWeShare(p, M));
       });
     } else {
       // mois hors année : équilibre sur ce mois seulement, selon les jours où chacun est disponible
       var ex = [], free = [], tot = 0, sumF = 0;
       A.forEach(function(p){
-        var e = 0, f = 0, w = 0;
-        for (var d = M.from; d < M.to; d++){ var c = code(p.name, d); if (W[c]){ e += W[c]; if (isWeekendOrHolidayDate(genIso(d))) w++; } if (present(p, d) && c !== "P" && c !== "SF") f++; }
-        ex.push(e); free.push(f); tot += e; sumF += f; weB.push(f ? w : null); weInc.push(1);
+        var e = 0, f = 0, w = 0, wf = 0;
+        for (var d = M.from; d < M.to; d++){ var c = code(p.name, d); if (W[c]){ e += W[c]; if (isWeekendOrHolidayDate(genIso(d))) w++; } if (present(p, d) && c !== "P" && c !== "SF"){ f++; if (isWeekendOrHolidayDate(genIso(d))) wf++; } }
+        ex.push(e); free.push(f); tot += e; sumF += f; weB.push(f ? w : null); weS.push(wf);
       });
       slots.forEach(function(sl){ tot += sl.w; });
       A.forEach(function(p, k){ base.push(ex[k] - (sumF ? tot * free[k] / sumF : 0)); });
@@ -3531,12 +3544,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var c = 0, g = base.slice(), w = weB.slice(), L = fixed.map(function(l){ return l.slice(); }), k, j;
       for (k = 0; k < x.length; k++){
         var ag = x[k]; if (ag < 0){ c += 1000000; continue; }
-        c += can[k][ag]; g[ag] += slots[k].w; if (slots[k].we && w[ag] !== null) w[ag] += weInc[ag];
+        c += can[k][ag]; g[ag] += slots[k].w; if (slots[k].we && w[ag] !== null) w[ag] += 1;
         L[ag].push(slots[k].dn);
       }
       var sg = 0, ng = 0, sw = 0, nw = 0, run1 = 1;
-      for (k = 0; k < nA; k++) if (usable[k]){ sg += g[k]; ng++; if (w[k] !== null){ sw += w[k]; nw++; } }
-      for (k = 0; k < nA; k++) if (usable[k]){ var dg = g[k] - sg / ng; c += 40 * dg * dg; if (w[k] !== null){ var dw = w[k] - sw / nw; c += 55 * dw * dw; } }
+      for (k = 0; k < nA; k++) if (usable[k]){ sg += g[k]; ng++; if (w[k] !== null){ sw += w[k]; nw += weS[k]; } }
+      for (k = 0; k < nA; k++) if (usable[k]){ var dg = g[k] - sg / ng; c += 40 * dg * dg; if (w[k] !== null){ var dw = w[k] - (nw > 0 ? sw / nw * weS[k] : 0); c += 55 * dw * dw; } }
       for (k = 0; k < nA; k++){
         var l = L[k]; l.sort(function(p, q){ return p - q; });
         // priorité aux gardes de 48h ; 24h ou 72h seulement pour combler
@@ -3681,11 +3694,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     // compteurs
     var t = document.createElement("table"); t.className = "gen-tab";
     function sign(v){ return (v > 0 ? "+" : v < 0 ? "−" : "") + fmt1(Math.abs(v)); }
-    var hd = M.counted ? ["Agent","Gardes du mois","Total fait / objectif","Écart avant","Écart après","Week-ends et fériés","Maximum d'affilée"] : ["Agent","Gardes du mois","Week-ends et fériés","Maximum d'affilée"];
+    var hd = M.counted ? ["Agent","Gardes du mois","Total fait / objectif","Écart avant","Écart après","Week-ends et fériés","Attendu selon les vacances","Maximum d'affilée"] : ["Agent","Gardes du mois","Week-ends et fériés","Maximum d'affilée"];
     var tr = document.createElement("tr"); hd.forEach(function(x){ var th = document.createElement("th"); th.textContent = x; tr.appendChild(th); }); t.appendChild(tr);
+    var weK = 0, weT = 0; P.after.forEach(function(r){ if (M.counted && r.we !== null){ weK += r.we; weT += r.weS; } }); weK = weT > 0 ? weK / weT : 0;
     P.after.forEach(function(r, k){
       var b = P.before[k], c = [r.name, fmt1(r.month)], e = document.createElement("tr");
-      if (M.counted) c.push(fmt1(r.done) + " / " + r.obj, sign(b.done - b.obj), sign(r.done - r.obj), r.we === null ? "–" : fmt1(b.we) + " → " + fmt1(r.we));
+      if (M.counted) c.push(fmt1(r.done) + " / " + r.obj, sign(b.done - b.obj), sign(r.done - r.obj), r.we === null ? "–" : fmt1(b.we) + " → " + fmt1(r.we), r.we === null ? "–" : fmt1(roundTo1(weK * r.weS)));
       else c.push(String(r.monthWe));
       c.push(genRule(state.people[k]).max * 24 + "h");
       c.forEach(function(x, j){ var td = document.createElement("td"); td.textContent = x; if (M.counted && j === 4) td.className = "gen-gap"; e.appendChild(td); });
