@@ -457,7 +457,9 @@
   .gen-g.new { background: var(--coral); color: #fff; } .gen-g.new.res { background: #F4B3A6; color: #8A2A18; }
   .gen-key { display: flex; gap: 8px; margin: 8px 0 0; }
   .gen-warn { margin-top: 12px; padding: 10px 14px; border: 1px solid #E0A526; background: #FFF4D6; border-radius: 10px; font-size: 13px; }
+  .gauge-reliq.obj.team { color: var(--muted); }
   .gauge-gap { font-size: 17px; font-weight: 800; line-height: 1.25; }
+  .gauge-gap.same { color: #2E7D46; } .gauge-gap.more { color: #C8402B; } .gauge-gap.less { color: #2F6FD0; }
   .gen-rules select { height: 32px; font: inherit; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--panel); padding: 0 6px; }
   .gen-rules input { width: 17px; height: 17px; }
   .gen-runs { width: 100%; color: var(--muted); }
@@ -1177,6 +1179,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var obj = Math.round(annual * Math.max(0, elapsed - pTaken - sfTaken - weSf) / avail);
     return { obj: Math.min(annual, obj), gDone: gDone, rDone: rDone, pTaken: pTaken, pBefore: pBefore, weSf: weSf, sfTaken: sfTaken, reliq: reliq, yearDays: yearDays, elapsed: elapsed, avail: avail, droitP: droitP, monthLabel: MONTH_NAMES[cm], partial: pr.partial };
   }
+  // écart moyen de l'équipe à l'objectif de gardes (agents présents ce mois-là)
+  function teamGapAvg(){
+    var cm = ytdCutoffMonth(), Y = state.startYear, m1 = iso(Y, cm, 1), m2 = iso(Y, cm, daysInMonth(Y, cm)), n = 0, t = 0;
+    state.people.forEach(function(p){
+      if (isAway(p, m1) && isAway(p, m2)) return;
+      var o = objectiveToDate(p, gardeQuotaFor(p).quota); t += o.gDone - o.obj; n++;
+    });
+    return n ? t / n : null;
+  }
   function objLine(person, annual, kind){
     var o = objectiveToDate(person, annual), done = kind === "RES" ? o.rDone : o.gDone;
     var line = el("div","gauge-reliq obj " + (done >= o.obj ? "ok" : "late"));
@@ -1184,6 +1195,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (kind !== "RES"){   // écart à l'objectif, écrit en dessous
       var gap = roundTo1(done - o.obj), gd = el("div","gauge-gap");
       gd.textContent = (gap > 0 ? "+" : gap < 0 ? "\u2212" : "") + fmt1(Math.abs(gap)); line.appendChild(gd);
+      // couleur par rapport aux autres : vert = comme l'équipe, bleu = moins de gardes, rouge = plus de gardes
+      var cmG = ytdCutoffMonth(), yG = state.startYear, av = teamGapAvg();
+      var out = isAway(person, iso(yG, cmG, 1)) && isAway(person, iso(yG, cmG, daysInMonth(yG, cmG)));
+      var df = av === null || out ? null : gap - av;
+      line.className = "gauge-reliq obj team";
+      gd.className += df === null ? "" : Math.abs(df) < 0.99 ? " same" : df > 0 ? " more" : " less";
+      gd.title = df === null ? "" : (Math.abs(df) < 0.99 ? "Au même niveau que les autres" : df > 0 ? "Plus de gardes que les autres" : "Moins de gardes que les autres") + " (écart moyen de l'équipe : " + (av < 0 ? "\u2212" : av > 0 ? "+" : "") + fmt1(roundTo1(Math.abs(av))) + ")";
     }
     line.title = "Objectif à date (comme le logiciel officiel), jusqu'à fin " + o.monthLabel.toLowerCase() + " :\n"
       + annual + " × (" + o.elapsed + " jours écoulés − " + o.pTaken + " j. de permission − " + o.sfTaken + " j. de stage/formation" + (o.weSf ? " − " + o.weSf + " j. de week-end en semaine de SF" : "") + ") ÷ (" + o.yearDays + " − " + o.droitP + (o.pBefore ? " de droit restant apr\u00e8s l'arriv\u00e9e" : " de droit") + (o.reliq ? " − " + o.reliq + " de reliquat" : "") + ") = " + o.obj
@@ -1960,7 +1978,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // Version de ce fichier (date de fabrication) : \u00e0 changer \u00e0 chaque nouvelle version livr\u00e9e.
   // Un PC qui ouvre une version plus r\u00e9cente que celle de la page t\u00e9l\u00e9phone la met \u00e0 jour tout seul ;
   // les t\u00e9l\u00e9phones voient alors \u00ab Nouvelle version \u2014 Mettre \u00e0 jour \u00bb.
-  var APP_BUILD = "2026-12-24T20:20:00Z";
+  var APP_BUILD = "2026-12-24T20:35:00Z";
   var WEBPUB = { st: "", msg: "", busy: false, t: 0 };
   function buildLabel(b){ try { var d = new Date(b); return d.toLocaleDateString("fr-FR") + " \u00e0 " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); } catch(e){ return b; } }
   function canAutoPublish(){
@@ -2704,7 +2722,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   function buildGardeGroup(){
     return metricGroup({ mk:"GARDE", cls:"grp-garde", title:"Gardes J / N / JN",
-      hint:"Objectif 120 par an (J et N comptées par moitié, JN pour 1)" + arrivalNote(),
+      hint:"Objectif 120 par an (J et N comptées par moitié, JN pour 1) — écart : vert = comme les autres, bleu = moins, rouge = plus" + arrivalNote(),
       summary: rankLine(scaledForArrival(function(p){ return gardeStatsForYear(p.name).equiv; }), "gardes", RANK_SOLLICITE),
       extraCards: [permanentCard()] });
   }
