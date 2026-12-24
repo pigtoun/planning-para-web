@@ -568,7 +568,9 @@
   .set-grid .mv:disabled { opacity: .3; cursor: default; }
   .set-name { font-weight: 700; font-size: 13.5px; }
   .set-muted { color: var(--muted); font-size: 12.5px; }
-  .g-agents { grid-template-columns: 60px minmax(80px,1fr) 132px 90px 90px 90px 90px 30px; }
+  .g-agents { grid-template-columns: 54px minmax(68px,1fr) 118px 118px 78px 82px 62px 62px 24px; column-gap: 6px; }
+  .set-grid.g-agents { column-gap: 6px; }
+  .set-grid.g-agents input { width: 100%; min-width: 0; box-sizing: border-box; padding-left: 6px; padding-right: 4px; }
   .g-perm   { grid-template-columns: 64px minmax(0,1fr) 120px 34px; }
   .g-hol    { grid-template-columns: 170px minmax(0,1fr) 34px; }
   .g-sch    { grid-template-columns: minmax(0,1fr) 110px 160px 160px 34px; }
@@ -1084,10 +1086,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     Y = Y || state.startYear;
     var y0 = Date.UTC(Y,0,1) / 86400000, y1 = Date.UTC(Y+1,0,1) / 86400000, start = y0;
     if (p && p.arrive && /^\d{4}-\d{2}-\d{2}$/.test(p.arrive)) start = Math.min(y1, Math.max(y0, dayNumIso(p.arrive)));
-    return { y0: y0, y1: y1, start: start, days: y1 - start, yearDays: y1 - y0, f: (y1 - start) / (y1 - y0), partial: start > y0 };
+    // départ : dernier jour de présence dans l'équipe
+    var end = y1;
+    if (p && p.leave && /^\d{4}-\d{2}-\d{2}$/.test(p.leave)) end = Math.max(start, Math.min(y1, dayNumIso(p.leave) + 1));
+    return { y0: y0, y1: y1, start: start, end: end, days: end - start, yearDays: y1 - y0, f: (end - start) / (y1 - y0), partial: start > y0 || end < y1, late: start > y0, left: end < y1 };
   }
   function prorataFor(p, v, Y){ var pr = presenceFor(p, Y); return pr.partial ? Math.round(v * pr.f) : v; }
   function arriveLabel(p){ return p.arrive ? p.arrive.slice(8,10) + "/" + p.arrive.slice(5,7) + "/" + p.arrive.slice(0,4) : ""; }
+  function leaveLabel(p){ return p.leave ? p.leave.slice(8,10) + "/" + p.leave.slice(5,7) + "/" + p.leave.slice(0,4) : ""; }
+  function presenceLabel(p, Y){
+    var pr = presenceFor(p, Y);
+    return pr.late && pr.left ? "Pr\u00e9sent du " + arriveLabel(p) + " au " + leaveLabel(p) : pr.left ? "Quitte l'\u00e9quipe le " + leaveLabel(p) : "Arriv\u00e9(e) le " + arriveLabel(p);
+  }
+  function isAway(p, dateIso){ return !!((p.arrive && dateIso < p.arrive) || (p.leave && dateIso > p.leave)); }
   function sfRule(){
     var per = Math.max(1, parseInt(state.sfPer, 10) || 3), mn = parseInt(state.sfMinus, 10);
     if (isNaN(mn) || mn < 0) mn = 1;
@@ -1097,7 +1108,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var full = (p.quotaGarde !== undefined && p.quotaGarde !== null) ? p.quotaGarde : 120;
     var base = prorataFor(p, full), r = sfRule();
     // SF avant l'arriv\u00e9e : non compt\u00e9s (le prorata retire d\u00e9j\u00e0 cette p\u00e9riode)
-    var pr = presenceFor(p), sf = sfCountForYear(p.name, pr.partial ? p.arrive : ""), minus = Math.floor(sf / r.per) * r.minus;
+    var pr = presenceFor(p), sf = sfCountForYear(p.name, pr.late ? p.arrive : ""), minus = Math.floor(sf / r.per) * r.minus;
     return { base: base, full: full, prorata: base !== full, sf: sf, minus: minus, quota: Math.max(0, base - minus) };
   }
   function resQuotaFor(p){ return prorataFor(p, (p.quotaRes !== undefined && p.quotaRes !== null) ? p.quotaRes : 20); }
@@ -1124,14 +1135,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var Y = state.startYear, cm = ytdCutoffMonth();
     var pr = presenceFor(person, Y);
     var yearDays = pr.days;
-    var elapsed = Math.max(0, Date.UTC(Y, cm+1, 1) / 86400000 - pr.start);
+    var elapsed = Math.max(0, Math.min(pr.end, Date.UTC(Y, cm+1, 1) / 86400000) - pr.start);
     var endIso = Y + "-" + String(cm+1).padStart(2,"0") + "-31";
     var pre = person.name + "|" + Y + "-", pTaken = 0, pBefore = 0, sfTaken = 0, gDone = 0, rDone = 0;
-    var arrIso = pr.partial ? person.arrive : "";
+    var arrIso = pr.late ? person.arrive : "", leaveIso = pr.left ? person.leave : "", pAll = 0;
     Object.keys(state.entries).forEach(function(k){
       if (k.indexOf(pre) !== 0) return;
       var d = k.split("|")[1], c = state.entries[k];
       if (arrIso && d < arrIso){ if (c === "P") pBefore++; return; } // avant l'arriv\u00e9e : seules les permissions d\u00e9j\u00e0 pos\u00e9es comptent (elles r\u00e9duisent le reste \u00e0 poser)
+      if (leaveIso && d > leaveIso) return;
+      if (c === "P") pAll++;
       if (d > endIso) return;
       if (c === "P") pTaken++;
       else if (c === "SF") sfTaken++;
@@ -1142,7 +1155,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     // semaine avec SF (lundi \u2192 vendredi) : le samedi et le dimanche de cette semaine ne comptent pas non plus
     var weSf = 0;
     if (state.sfWeekend !== false){
-      var startD = Math.max(pr.start, Date.UTC(Y,0,1) / 86400000), endD = Date.UTC(Y, cm+1, 1) / 86400000;
+      var startD = Math.max(pr.start, Date.UTC(Y,0,1) / 86400000), endD = Math.min(pr.end, Date.UTC(Y, cm+1, 1) / 86400000);
       for (var dn = startD; dn < endD; dn++){
         var dt = new Date(dn * 86400000), wd = dt.getUTCDay(); // 0 = dimanche, 6 = samedi
         if (wd !== 0 && wd !== 6) continue;
@@ -1156,6 +1169,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
     }
     var droitP = Math.max(0, ((person.quotaP !== undefined && person.quotaP !== null) ? person.quotaP : 65) - pBefore);
+    // départ en cours d'année : droit au prorata, ou les jours réellement posés avant le départ s'il y en a plus
+    if (pr.left) droitP = Math.max(pAll, Math.round(droitP * pr.days / Math.max(1, pr.y1 - pr.start)));
     var reliq = 0; try { reliq = Math.max(0, +reliqInFor(person, Y).v || 0); } catch(e){}
     var avail = Math.max(1, yearDays - droitP - reliq);
     var obj = Math.round(annual * Math.max(0, elapsed - pTaken - sfTaken - weSf) / avail);
@@ -1167,7 +1182,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     line.innerHTML = "à fin " + o.monthLabel.toLowerCase().slice(0,4) + (o.monthLabel.length > 4 ? "." : "") + " : <b>" + fmt1(done) + "</b> / obj. " + o.obj;
     line.title = "Objectif à date (comme le logiciel officiel), jusqu'à fin " + o.monthLabel.toLowerCase() + " :\n"
       + annual + " × (" + o.elapsed + " jours écoulés − " + o.pTaken + " j. de permission − " + o.sfTaken + " j. de stage/formation" + (o.weSf ? " − " + o.weSf + " j. de week-end en semaine de SF" : "") + ") ÷ (" + o.yearDays + " − " + o.droitP + (o.pBefore ? " de droit restant apr\u00e8s l'arriv\u00e9e" : " de droit") + (o.reliq ? " − " + o.reliq + " de reliquat" : "") + ") = " + o.obj
-      + (o.partial ? "\nArriv\u00e9e le " + arriveLabel(person) + " : jours compt\u00e9s depuis l'arriv\u00e9e, objectifs au prorata" : "")
+      + (o.partial ? "\n" + presenceLabel(person) + " : seuls ses jours de pr\u00e9sence comptent, objectifs au prorata" : "")
       + "\nFait : " + fmt1(done) + (done >= o.obj ? " → à jour" : " → en retard de " + fmt1(o.obj - done));
     return line;
   }
@@ -1199,10 +1214,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var iso = new Date(dn * 86400000).toISOString().slice(0,10);
       if (!isWeekendOrHolidayDate(iso)) continue;
       tot++;
-      if (dn < pr.start) continue;
+      if (dn < pr.start || dn >= pr.end) continue;
       av++;
     }
-    return { tot: tot, av: av, sfDays: sfDays, partial: pr.partial };
+    return { tot: tot, av: av, sfDays: sfDays, partial: pr.partial, late: pr.late };
   }
   function sfWeRule(){
     var per = Math.max(1, parseInt(state.sfWePer, 10) || 3), cr = parseInt(state.sfWeCredit, 10);
@@ -1215,14 +1230,38 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var list = state.people.map(function(p){
       var a = weHolAvail(p, Y, end), real = weHolCountYTD(p.name, cutoff), f = a.tot > 0 ? a.av / a.tot : 0;
       // SF \u00e0 date (apr\u00e8s l'arriv\u00e9e) : tous les r.per jours, r.credit week-end / f\u00e9ri\u00e9 compt\u00e9 comme fait
-      var pre = p.name + "|" + Y + "-", from = a.partial ? p.arrive : "", sf = 0;
+      var pre = p.name + "|" + Y + "-", from = a.late ? p.arrive : "", sf = 0;
       Object.keys(state.entries).forEach(function(k){ if (k.indexOf(pre) === 0 && state.entries[k] === "SF"){ var d = k.split("|")[1]; if (d <= endIso && (!from || d >= from)) sf++; } });
       var credit = Math.floor(sf / r.per) * r.credit, c = real + credit;
-      return { name: p.name, count: c, real: real, credit: credit, sf: sf, present: a.av > 0, frac: f, scaled: a.av > 0 ? c / f : 0, partial: f < 0.999, arrived: !a.partial || presenceFor(p, Y).start < end, av: a.av, tot: a.tot };
+      return { name: p.name, count: c, real: real, credit: credit, sf: sf, present: a.av > 0, frac: f, scaled: a.av > 0 ? c / f : 0, partial: f < 0.999, arrived: !a.late || presenceFor(p, Y).start < end, av: a.av, tot: a.tot };
     });
     var pres = list.filter(function(a){ return a.present; });
     var avg = pres.length ? pres.reduce(function(a,b){ return a + b.scaled; }, 0) / pres.length : 0;
     return { list: list, avg: avg };
+  }
+  // objectif de week-ends / fériés à fin du mois : jours à tenir par les agents (hors gardes des permanents),
+  // partagés selon la présence et les permissions de chacun (les SF comptés comme faits sont inclus)
+  function weObjectives(){
+    var cm = ytdCutoffMonth(), Y = state.startYear, M = { y: Y, to: Date.UTC(Y, cm + 1, 1) / 86400000 }, pool = 0, T = 0, out = { month: MONTH_NAMES[cm], span: 3, by: {} };
+    for (var d = Date.UTC(Y, 0, 1) / 86400000; d < M.to; d++){
+      var iso = new Date(d * 86400000).toISOString().slice(0,10);
+      if (isWeekendOrHolidayDate(iso) && (GARDE_W[state.entries[entryKey(PERM_NAME, iso)]] || 0) < 1) pool++;
+    }
+    var ws = weHolStats(), rows = ws.list.map(function(x){ var p = personByName(x.name), sh = x.present ? genWeShare(p, M) : 0; pool += x.present ? x.credit : 0; T += sh; return { x: x, sh: sh }; });
+    rows.forEach(function(r){
+      var raw = T > 0 ? pool * r.sh / T : 0, dev = r.x.count - raw;
+      out.by[r.x.name] = { raw: raw, obj: Math.round(raw), done: r.x.count, dev: dev, present: r.x.present };
+      if (r.x.present) out.span = Math.max(out.span, Math.abs(dev));
+    });
+    return out;
+  }
+  function weRankLine(){
+    var o = weObjectives(), l = Object.keys(o.by).filter(function(n){ return o.by[n].present; }).map(function(n){ var b = o.by[n]; return { name: n, d: roundTo1(b.dev), t: fmt1(b.done) + " / obj. " + b.obj }; });
+    if (!l.length) return "";
+    var mx = Math.max.apply(null, l.map(function(a){ return a.d; })), mn = Math.min.apply(null, l.map(function(a){ return a.d; }));
+    if (mx - mn <= 1) return "⚖︎ <b>Équilibré</b> : tout le monde est au même niveau par rapport à son objectif, à un jour près";
+    function who(v){ return l.filter(function(a){ return a.d === v; }).map(function(a){ return escapeHtml(a.name) + " (" + a.t + ")"; }).join(", "); }
+    return "🔴 <b>Le plus sollicité</b> : " + who(mx) + " &nbsp;—&nbsp; 🔵 <b>Le moins sollicité</b> : " + who(mn);
   }
   function weHolAllCountsYTD(){
     return weHolStats().list.filter(function(a){ return a.present; }).map(function(a){ return { name: a.name + (a.partial ? "*" : ""), count: roundTo1(a.scaled) }; });
@@ -1916,7 +1955,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // Version de ce fichier (date de fabrication) : \u00e0 changer \u00e0 chaque nouvelle version livr\u00e9e.
   // Un PC qui ouvre une version plus r\u00e9cente que celle de la page t\u00e9l\u00e9phone la met \u00e0 jour tout seul ;
   // les t\u00e9l\u00e9phones voient alors \u00ab Nouvelle version \u2014 Mettre \u00e0 jour \u00bb.
-  var APP_BUILD = "2026-12-24T19:45:00Z";
+  var APP_BUILD = "2026-12-24T20:10:00Z";
   var WEBPUB = { st: "", msg: "", busy: false, t: 0 };
   function buildLabel(b){ try { var d = new Date(b); return d.toLocaleDateString("fr-FR") + " \u00e0 " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); } catch(e){ return b; } }
   function canAutoPublish(){
@@ -2458,31 +2497,21 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var subLine = el("div","gauge-sub");
 
     if (m.autoTarget){
-      var ws = weHolStats(), me = ws.list.filter(function(a){ return a.name === person.name; })[0];
-      var counts = ws.list.filter(function(a){ return a.present; }).map(function(a){ return a.scaled; });
-      var min = counts.length ? Math.min.apply(null, counts) : 0, max = counts.length ? Math.max.apply(null, counts) : 0;
-      var avg = ws.avg;
-      var range = max - min;
-      var myScaled = me && me.present ? me.scaled : avg;
-      card.appendChild(relativeGaugeSvg(range > 0 ? (myScaled-min)/range : 0.5, range > 0 ? (avg-min)/range : 0.5));
-      if (me) used = me.count;
-      mainLine.innerHTML = '<b>' + fmt1(used) + '</b> j. week-end / férié';
-      if (me && me.credit){ mainLine.title = me.real + " fait(s) + " + me.credit + " compt\u00e9(s) pour " + me.sf + " jour(s) de SF (" + sfWeRule().credit + " tous les " + sfWeRule().per + " SF)"; }
-      var expected = me && me.partial ? avg * me.frac : avg;
-      var delta = used - expected;
-      var extraWE = el("div","gauge-reliq none");
-      if (me && !me.present){
-        subLine.textContent = "arrive le " + arriveLabel(person);
-        extraWE.textContent = "pas encore compté";
-      } else {
-        subLine.textContent = Math.abs(delta) < 0.05 ? "dans la moyenne" : ((delta > 0 ? "+" : "-") + fmt1(Math.abs(delta)) + " vs moyenne");
-        subLine.title = me && me.partial
-          ? "Arriv\u00e9 le " + arriveLabel(person) + " : " + me.av + " week-ends / f\u00e9ri\u00e9s sur " + me.tot + " depuis son arriv\u00e9e (" + Math.round(me.frac * 100) + " %)\nCompar\u00e9 \u00e0 la moyenne de l'\u00e9quipe ramen\u00e9e \u00e0 son temps de pr\u00e9sence : attendu " + fmt1(expected) + " j."
-          : "Moyenne de l'équipe : " + fmt1(avg) + " j.";
-        extraWE.textContent = me && me.credit ? "dont " + me.credit + " pour " + me.sf + " SF" + (me.partial ? " \u00b7 attendu " + fmt1(expected) : "")
-          : (me && me.partial ? "attendu depuis l'arriv\u00e9e : " + fmt1(expected) + " j." : "moyenne \u00e9quipe : " + fmt1(avg) + " j.");
+      var wo = weObjectives(), wb = wo.by[person.name], wm = weHolStats().list.filter(function(a){ return a.name === person.name; })[0];
+      card.appendChild(relativeGaugeSvg(Math.max(0, Math.min(1, 0.5 + (wb.present ? wb.dev : 0) / (2 * wo.span))), 0.5));
+      mainLine.innerHTML = '<b>' + fmt1(wb.done) + '</b> j. week-end / férié';
+      var wl = el("div","gauge-reliq obj " + (wb.done >= wb.obj ? "ok" : "late"));
+      if (!wb.present){ subLine.textContent = presenceFor(person).days ? "arrive le " + arriveLabel(person) : "plus dans l'équipe"; wl.className = "gauge-reliq none"; wl.textContent = "pas compté"; }
+      else {
+        var wd = roundTo1(wb.obj - wb.done);
+        subLine.textContent = wd > 0 ? "reste " + fmt1(wd) + " à faire" : wd === 0 ? "✔ objectif atteint" : "✔ objectif atteint (+" + fmt1(-wd) + ")";
+        if (wd <= 0) subLine.className = "gauge-sub done";
+        wl.innerHTML = "à fin " + wo.month.toLowerCase().slice(0,4) + (wo.month.length > 4 ? "." : "") + " : <b>" + fmt1(wb.done) + "</b> / obj. " + wb.obj;
+        wl.title = "Objectif à fin " + wo.month.toLowerCase() + " : " + fmt1(wb.raw) + " jours de week-end / férié.\nTous les week-ends et fériés depuis janvier (sans ceux tenus par les permanents), partagés entre les agents selon leur présence et leurs permissions."
+          + (presenceFor(person).partial ? "\n" + presenceLabel(person) : "");
+        if (wm && wm.credit){ var ws1 = el("div","gauge-reliq none"); ws1.textContent = "dont " + wm.credit + " pour " + wm.sf + " SF"; }
       }
-      card.appendChild(mainLine); card.appendChild(subLine); card.appendChild(extraWE);
+      card.appendChild(mainLine); card.appendChild(subLine); card.appendChild(wl); if (ws1) card.appendChild(ws1);
       return card;
     } else {
       var quota = (person[m.field] !== undefined && person[m.field] !== null) ? person[m.field] : m.def;
@@ -2496,7 +2525,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (mk === "RES"){
         mainLine.innerHTML = '<b>' + fmt1(used) + '</b> / ' + quota + " r\u00e9serves";
         mainLine.className = "gauge-main editable"; mainLine.title = "Cliquer pour modifier l'objectif annuel de r\u00e9serves";
-        mainLine.onclick = function(ev){ ev.stopPropagation(); var v = prompt("Objectif annuel de r\u00e9serves pour " + person.name + (presenceFor(person).partial ? " (ann\u00e9e compl\u00e8te, avant prorata d'arriv\u00e9e)" : "") + " :", person.quotaRes !== undefined ? person.quotaRes : 20); if (v !== null && !isNaN(parseInt(v,10))){ person.quotaRes = parseInt(v,10); save(); render(); } };
+        mainLine.onclick = function(ev){ ev.stopPropagation(); var v = prompt("Objectif annuel de r\u00e9serves pour " + person.name + (presenceFor(person).partial ? " (ann\u00e9e compl\u00e8te, avant prorata de pr\u00e9sence)" : "") + " :", person.quotaRes !== undefined ? person.quotaRes : 20); if (v !== null && !isNaN(parseInt(v,10))){ person.quotaRes = parseInt(v,10); save(); render(); } };
         var restR = quota - used;
         subLine.textContent = restR > 0 ? "reste " + restR + " \u00e0 faire" : (restR === 0 ? "\u2714 objectif atteint" : "\u2714 objectif atteint (+" + (-restR) + ")");
         if (restR <= 0) subLine.className = "gauge-sub done";
@@ -2508,11 +2537,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
       mainLine.innerHTML = '<b>' + fmt1(used) + '</b> / ' + quota + (mk === "GARDE" ? " gardes" : " j.");
       mainLine.className = "gauge-main editable";
-      mainLine.title = "Cliquer pour modifier le quota annuel" + (gq && gq.minus ? "\nObjectif " + gq.base + " \u2212 " + gq.minus + " (" + gq.sf + " jour(s) de stage / formation : " + sfRule().text + ")" : "") + (gq && gq.prorata ? "\nArriv\u00e9e le " + arriveLabel(person) + " : objectif " + gq.full + " ramen\u00e9 \u00e0 " + gq.base + " au prorata" : "");
+      mainLine.title = "Cliquer pour modifier le quota annuel" + (gq && gq.minus ? "\nObjectif " + gq.base + " \u2212 " + gq.minus + " (" + gq.sf + " jour(s) de stage / formation : " + sfRule().text + ")" : "") + (gq && gq.prorata ? "\n" + presenceLabel(person) + " : objectif " + gq.full + " ramen\u00e9 \u00e0 " + gq.base + " au prorata" : "");
       var baseQuota = gq ? gq.full : ((person[m.field] !== undefined && person[m.field] !== null) ? person[m.field] : m.def);
       mainLine.onclick = function(ev){
         ev.stopPropagation();
-        var v = prompt("Quota annuel — " + m.label + " — pour " + person.name + (gq && gq.minus ? " (avant d\u00e9duction des stages / formations)" : "") + (presenceFor(person).partial ? " (ann\u00e9e compl\u00e8te, avant prorata d'arriv\u00e9e)" : "") + " :", baseQuota);
+        var v = prompt("Quota annuel — " + m.label + " — pour " + person.name + (gq && gq.minus ? " (avant d\u00e9duction des stages / formations)" : "") + (presenceFor(person).partial ? " (ann\u00e9e compl\u00e8te, avant prorata de pr\u00e9sence)" : "") + " :", baseQuota);
         if (v !== null && !isNaN(parseInt(v,10))){ person[m.field] = parseInt(v,10); save(); render(); }
       };
       if (mk === "GARDE"){
@@ -2661,7 +2690,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return pr.partial ? { name: p.name + "*", count: roundTo1(c / pr.f) } : { name: p.name, count: c };
     });
   }
-  function arrivalNote(){ return state.people.some(function(p){ return presenceFor(p).partial; }) ? " — * arriv\u00e9 en cours d'ann\u00e9e : ramen\u00e9 \u00e0 une ann\u00e9e compl\u00e8te" : ""; }
+  function arrivalNote(){ return state.people.some(function(p){ return presenceFor(p).partial; }) ? " — * pr\u00e9sent une partie de l'ann\u00e9e : ramen\u00e9 \u00e0 une ann\u00e9e compl\u00e8te" : ""; }
   function buildResGroup(){
     return metricGroup({ mk:"RES", cls:"grp-res", title:"R\u00e9serves",
       hint:"Objectif annuel par agent (20 par d\u00e9faut) \u2014 cliquer sur le chiffre ou Param\u00e8tres \u2192 \u00c9quipe pour le modifier" + arrivalNote(),
@@ -2676,10 +2705,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   function buildWeGroup(){
     return metricGroup({ mk:"WE", cls:"grp-we", title:"Week-end & jours fériés",
-      hint:"Comparé à la moyenne de l'équipe jusqu'à " + monthsList()[ytdCutoffMonth()].toLowerCase() + " inclus"
-        + (weHolStats().list.some(function(a){ return a.partial && a.present; }) ? " — * arrivé en cours d'année : chiffre ramené à la même durée que les autres" : "")
+      hint:"Objectif à fin " + MONTH_NAMES[ytdCutoffMonth()].toLowerCase() + ", selon la présence et les permissions de chacun"
         + " — les SF comptent " + sfWeRule().credit + " week-end / férié tous les " + sfWeRule().per + " jours",
-      summary: rankLine(weHolAllCountsYTD(), "j.", RANK_SOLLICITE) });
+      summary: weRankLine() });
   }
   function buildPermGroup(){
     return metricGroup({ mk:"P", cls:"grp-p", title:"Permissions",
@@ -2736,6 +2764,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var sorted = pastCounts.slice().sort(function(a,b){ return a-b; });
       var need = sorted.length ? sorted[Math.floor(sorted.length/2)] : 1;
       function canDo(n, f){
+        var who = personByName(n); if (who && fetePairDates(y, f).some(function(d){ return isAway(who, d); })) return false;   // pas encore arrivé, ou déjà parti
         if (codesOf(n, y, f).indexOf("P") > -1) return false;                      // en permission ce jour-là
         var man = state.fetePrev[n + "|" + y + "|" + f];
         return !(man && man !== "GARDE");                                          // choix manuel différent
@@ -3196,10 +3225,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var conflict = !person.permanent && key === "P" && namesOnP3.length > allowedSimultaneous(dateIso3);
         var td = document.createElement("td");
         var isAnchor = state.rangeAnchor && state.rangeAnchor.person === person.name && state.rangeAnchor.dateIso === dateIso3 && state.rangeAnchor.monthIndex === state.monthIndex;
-        td.className = "cell" + (di3>=5?" weekend":"") + (hol3?" holiday-col":"") + (conflict?" conflict":"") + (isAnchor?" anchor-pending":"") + (!person.permanent && person.arrive && dateIso3 < person.arrive && dateIso3.slice(0,4) === person.arrive.slice(0,4) ? " before-arrive" : "");
+        td.className = "cell" + (di3>=5?" weekend":"") + (hol3?" holiday-col":"") + (conflict?" conflict":"") + (isAnchor?" anchor-pending":"") + (!person.permanent && isAway(person, dateIso3) && ((person.leave && dateIso3 > person.leave) || dateIso3.slice(0,4) === person.arrive.slice(0,4)) ? " before-arrive" : "");
         var col2 = codeColor(key);
         if (col2){ td.style.background = col2; td.style.color = codeText(key); td.textContent = codeShort(key); }
         var tip = person.name + " \u2014 " + frDate(dateIso3);
+        if (!person.permanent && person.leave && dateIso3 > person.leave) tip += " \u2014 a quitt\u00e9 l'\u00e9quipe le " + leaveLabel(person);
         if (hol3) tip += " \u2014 " + holidayNameFor(dateIso3);
         if (conflict) tip += " \u2014 \u26a0 quorum d\u00e9pass\u00e9 (" + namesOnP3.join(", ") + ")";
         if (person.permanent && state.permWho[dateIso3]) tip = state.permWho[dateIso3] + " (permanent) \u2014 " + frDate(dateIso3) + (hol3 ? " \u2014 " + holidayNameFor(dateIso3) : "");
@@ -3412,22 +3442,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var pr = presenceFor(p, M.y), all = 0, tot = 0, el = 0, off = 0;
     for (var d = pr.y0; d < pr.y1; d++){
       var iso = genIso(d); if (!isWeekendOrHolidayDate(iso)) continue;
-      all++; if (d < pr.start) continue;
+      all++; if (d < pr.start || d >= pr.end) continue;
       tot++; if (d < M.to){ el++; if (state.entries[entryKey(p.name, iso)] === "P") off++; }
     }
     if (!all || !tot) return 0;
     var droit = ((p.quotaP !== undefined && p.quotaP !== null) ? +p.quotaP || 0 : 65) * all / pr.yearDays;   // permissions qui tombent en moyenne un week-end
+    if (pr.left) droit = Math.max(off, droit * tot / all);
     return (tot / all) * Math.max(0, el - off) / Math.max(1, tot - Math.min(droit, tot * 0.6));
   }
   function genCounters(){
     var M = genMonth(), A = state.people, W = GARDE_W;
     function code(name, dn){ return state.entries[entryKey(name, genIso(dn))] || ''; }
       var ws2 = M.counted ? weHolStats() : null;
+      var wo = M.counted ? weObjectives() : null;
       return A.map(function(p){
         var q = M.counted ? gardeQuotaFor(p).quota : 0, o = M.counted ? objectiveToDate(p, q) : null, g = 0, w = 0;
         for (var d = M.from; d < M.to; d++){ var c = code(p.name, d); if (W[c]){ g += W[c]; if (isWeekendOrHolidayDate(genIso(d))) w++; } }
         var x = ws2 ? ws2.list.filter(function(z){ return z.name === p.name; })[0] : null;
-        return { name: p.name, month: g, monthWe: w, done: o ? o.gDone : null, obj: o ? o.obj : null, res: o ? o.rDone : null, we: x && x.present ? x.count : null, weS: x && x.present ? genWeShare(p, M) : 0 };
+        return { name: p.name, month: g, monthWe: w, done: o ? o.gDone : null, obj: o ? o.obj : null, res: o ? o.rDone : null, we: x && x.present ? x.count : null, weObj: wo && x && x.present ? wo.by[p.name].obj : null };
       });
     }
   function genCompute(seed){
@@ -3444,7 +3476,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       slots.push({ dn: dn, iso: genIso(dn), code: eq === 0 ? "JN" : (hasJ && !hasN ? "N" : "J"), w: eq === 0 ? 1 : 0.5, we: isWeekendOrHolidayDate(genIso(dn)) });
     }
     var auto = {}; try { auto = computeAutoGardes(String(Math.max(M.y, new Date().getFullYear())), localIsoFromDate(new Date())) || {}; } catch(e){}
-    function present(p, dn){ return !(p.arrive && genIso(dn) < p.arrive); }
+    function present(p, dn){ return !isAway(p, genIso(dn)); }
     // qui peut, et à quel prix
     var can = slots.map(function(sl){ return A.map(function(p){
       if (!present(p, sl.dn)) return -1;
@@ -3549,7 +3581,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
       var sg = 0, ng = 0, sw = 0, nw = 0, run1 = 1;
       for (k = 0; k < nA; k++) if (usable[k]){ sg += g[k]; ng++; if (w[k] !== null){ sw += w[k]; nw += weS[k]; } }
-      for (k = 0; k < nA; k++) if (usable[k]){ var dg = g[k] - sg / ng; c += 40 * dg * dg; if (w[k] !== null){ var dw = w[k] - (nw > 0 ? sw / nw * weS[k] : 0); c += 55 * dw * dw; } }
+      for (k = 0; k < nA; k++) if (usable[k]){ var dg = g[k] - sg / ng; c += 160 * dg * dg; if (w[k] !== null){ var dw = w[k] - (nw > 0 ? sw / nw * weS[k] : 0); c += 55 * dw * dw; } }
       for (k = 0; k < nA; k++){
         var l = L[k]; l.sort(function(p, q){ return p - q; });
         // priorité aux gardes de 48h ; 24h ou 72h seulement pour combler
@@ -3694,12 +3726,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     // compteurs
     var t = document.createElement("table"); t.className = "gen-tab";
     function sign(v){ return (v > 0 ? "+" : v < 0 ? "−" : "") + fmt1(Math.abs(v)); }
-    var hd = M.counted ? ["Agent","Gardes du mois","Total fait / objectif","Écart avant","Écart après","Week-ends et fériés","Attendu selon les vacances","Maximum d'affilée"] : ["Agent","Gardes du mois","Week-ends et fériés","Maximum d'affilée"];
+    var hd = M.counted ? ["Agent","Gardes du mois","Total fait / objectif","Écart avant","Écart après","Week-ends et fériés","Objectif week-ends","Maximum d'affilée"] : ["Agent","Gardes du mois","Week-ends et fériés","Maximum d'affilée"];
     var tr = document.createElement("tr"); hd.forEach(function(x){ var th = document.createElement("th"); th.textContent = x; tr.appendChild(th); }); t.appendChild(tr);
-    var weK = 0, weT = 0; P.after.forEach(function(r){ if (M.counted && r.we !== null){ weK += r.we; weT += r.weS; } }); weK = weT > 0 ? weK / weT : 0;
+
     P.after.forEach(function(r, k){
+      if (isAway(state.people[k], genIso(M.from)) && isAway(state.people[k], genIso(M.to - 1))) return;   // absent tout le mois
       var b = P.before[k], c = [r.name, fmt1(r.month)], e = document.createElement("tr");
-      if (M.counted) c.push(fmt1(r.done) + " / " + r.obj, sign(b.done - b.obj), sign(r.done - r.obj), r.we === null ? "–" : fmt1(b.we) + " → " + fmt1(r.we), r.we === null ? "–" : fmt1(roundTo1(weK * r.weS)));
+      if (M.counted) c.push(fmt1(r.done) + " / " + r.obj, sign(b.done - b.obj), sign(r.done - r.obj), r.we === null ? "–" : fmt1(b.we) + " → " + fmt1(r.we), r.we === null ? "–" : String(r.weObj));
       else c.push(String(r.monthWe));
       c.push(genRule(state.people[k]).max * 24 + "h");
       c.forEach(function(x, j){ var td = document.createElement("td"); td.textContent = x; if (M.counted && j === 4) td.className = "gen-gap"; e.appendChild(td); });
@@ -3826,8 +3859,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
 
     // ===== Équipe : agents =====
-    sec("team", "Agents et quotas", "▲ ▼ change l'ordre des lignes dans le planning. Quotas annuels pour une année complète : permissions (jours), gardes (équivalent JN), réserves. Pour un agent qui arrive en cours d'année, mettez sa date d'arrivée : ses gardes et réserves sont recalculées automatiquement au prorata (les permissions restent complètes).");
-    gridHead("g-agents", ["Ordre", "Agent", "Arriv\u00e9e en " + state.startYear, "Permissions / an", "Reliquat " + (state.startYear - 1), "Gardes JN / an", "R\u00e9serves / an", ""]);
+    sec("team", "Agents et quotas", "▲ ▼ change l'ordre des lignes dans le planning. Quotas annuels pour une année complète : permissions (jours), gardes (équivalent JN), réserves. Pour un agent qui arrive en cours d'année, mettez sa date d'arrivée, et s'il quitte l'équipe, son dernier jour (ne le retirez pas de la liste, sinon ses gardes ne comptent plus) : ses gardes, réserves et week-ends sont recalculées automatiquement au prorata (les permissions restent complètes).");
+    gridHead("g-agents", ["Ordre", "Agent", "Arriv\u00e9e en " + state.startYear, "D\u00e9part (dernier jour)", "Permissions / an", "Reliquat " + (state.startYear - 1), "Gardes JN / an", "R\u00e9serves / an", ""]);
     state.people.forEach(function(p, idx){
       var row = el("div","set-grid g-agents");
       row.appendChild(mvButtons(state.people, idx, p.name));
@@ -3839,6 +3872,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         ai.title = "Date d'arriv\u00e9e en cours d'ann\u00e9e (vide = pr\u00e9sent toute l'ann\u00e9e).\nGardes et r\u00e9serves sont alors calcul\u00e9es au prorata (les permissions restent compl\u00e8tes), et les week-ends / f\u00e9ri\u00e9s compar\u00e9s \u00e0 la moyenne sur son temps de pr\u00e9sence.";
         ai.onchange = function(){ if (ai.value) p.arrive = ai.value; else delete p.arrive; permCache = {}; save(); render(); };
         row.appendChild(ai);
+        var li = document.createElement("input"); li.type = "date"; li.className = "set-leave"; li.value = p.leave || "";
+        li.title = "Dernier jour dans l'équipe (vide = il reste).\nAprès cette date : plus de garde proposée, objectifs au prorata.";
+        li.onchange = function(){
+          if (!li.value){ delete p.leave; permCache = {}; save(); render(); return; }
+          if (p.arrive && li.value < p.arrive){ showToast("Le départ doit être après l'arrivée.", true); li.value = p.leave || ""; return; }
+          p.leave = li.value; permCache = {};
+          var after = Object.keys(state.entries).filter(function(k){ return k.indexOf(p.name + "|") === 0 && state.entries[k] && k.slice(-10) > p.leave; });
+          if (after.length && confirm(p.name + " a encore " + after.length + " case(s) remplie(s) après son départ.\n\nOK = les effacer (les jours de garde redeviennent libres)\nAnnuler = les garder")) after.forEach(function(k){ delete state.entries[k]; });
+          save(); render();
+        };
+        row.appendChild(li);
       })();
       row.appendChild(numInput(p.quotaP, "Quota permissions / an", function(v){ p.quotaP = v; }));
       (function(){
