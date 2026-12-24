@@ -1278,6 +1278,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
     return out;
   }
+  // bandeau : chacun comparé à SON objectif de fin de mois (gardes ou réserves)
+  function gapRankLine(kind){
+    var cm = ytdCutoffMonth(), Y = state.startYear, m1 = iso(Y, cm, 1), m2 = iso(Y, cm, daysInMonth(Y, cm)), res = kind === "RES";
+    function sg(v){ return (v > 0 ? "+" : v < 0 ? "\u2212" : "") + fmt1(Math.abs(v)); }
+    var l = state.people.filter(function(p){ return !(isAway(p, m1) && isAway(p, m2)); }).map(function(p){
+      var o = objectiveToDate(p, res ? resQuotaFor(p) : gardeQuotaFor(p).quota); return { name: p.name, d: roundTo1((res ? o.rDone : o.gDone) - o.obj) }; });
+    if (!l.length) return "";
+    var v = l.map(function(a){ return a.d; }), mx = Math.max.apply(null, v), mn = Math.min.apply(null, v);
+    if (mx === mn) return "⚖︎ <b>Égalité</b> : tout le monde est à " + sg(mx) + " de son objectif";
+    if (mx - mn <= 1) return "⚖︎ <b>Équilibré</b> : tout le monde est entre " + sg(mn) + " et " + sg(mx) + " de son objectif";
+    function who(x){ return l.filter(function(a){ return a.d === x; }).map(function(a){ return escapeHtml(a.name); }).join(", ") + " (" + sg(x) + ")"; }
+    return "🔴 <b>" + (res ? "Le plus de réserves" : "Le plus sollicité") + "</b> : " + who(mx) + " &nbsp;—&nbsp; 🔵 <b>" + (res ? "Le moins de réserves" : "Le moins sollicité") + "</b> : " + who(mn) + " &nbsp;<i>par rapport à son objectif</i>";
+  }
   function weRankLine(){
     var o = weObjectives(), l = Object.keys(o.by).filter(function(n){ return o.by[n].present; }).map(function(n){ var b = o.by[n]; return { name: n, d: roundTo1(b.dev), t: fmt1(b.done) + " / obj. " + b.obj }; });
     if (!l.length) return "";
@@ -1978,7 +1991,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // Version de ce fichier (date de fabrication) : \u00e0 changer \u00e0 chaque nouvelle version livr\u00e9e.
   // Un PC qui ouvre une version plus r\u00e9cente que celle de la page t\u00e9l\u00e9phone la met \u00e0 jour tout seul ;
   // les t\u00e9l\u00e9phones voient alors \u00ab Nouvelle version \u2014 Mettre \u00e0 jour \u00bb.
-  var APP_BUILD = "2026-12-24T20:35:00Z";
+  var APP_BUILD = "2026-12-24T20:45:00Z";
   var WEBPUB = { st: "", msg: "", busy: false, t: 0 };
   function buildLabel(b){ try { var d = new Date(b); return d.toLocaleDateString("fr-FR") + " \u00e0 " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); } catch(e){ return b; } }
   function canAutoPublish(){
@@ -2716,14 +2729,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function arrivalNote(){ return state.people.some(function(p){ return presenceFor(p).partial; }) ? " — * pr\u00e9sent une partie de l'ann\u00e9e : ramen\u00e9 \u00e0 une ann\u00e9e compl\u00e8te" : ""; }
   function buildResGroup(){
     return metricGroup({ mk:"RES", cls:"grp-res", title:"R\u00e9serves",
-      hint:"Objectif annuel par agent (20 par d\u00e9faut) \u2014 cliquer sur le chiffre ou Param\u00e8tres \u2192 \u00c9quipe pour le modifier" + arrivalNote(),
-      summary: rankLine(scaledForArrival(function(p){ return countResForYear(p.name); }), "r\u00e9s.",
-        { iconMax:"\u25b2", max:"Le plus de r\u00e9serves", iconMin:"\u25bc", min:"Le moins de r\u00e9serves" }) });
+      hint:"Objectif annuel par agent (20 par d\u00e9faut) \u2014 cliquer sur le chiffre ou Param\u00e8tres \u2192 \u00c9quipe pour le modifier",
+      summary: gapRankLine("RES") });
   }
   function buildGardeGroup(){
     return metricGroup({ mk:"GARDE", cls:"grp-garde", title:"Gardes J / N / JN",
-      hint:"Objectif 120 par an (J et N comptées par moitié, JN pour 1) — écart : vert = comme les autres, bleu = moins, rouge = plus" + arrivalNote(),
-      summary: rankLine(scaledForArrival(function(p){ return gardeStatsForYear(p.name).equiv; }), "gardes", RANK_SOLLICITE),
+      hint:"Objectif 120 par an (J et N comptées par moitié, JN pour 1) — écart : vert = comme les autres, bleu = moins, rouge = plus",
+      summary: gapRankLine("G"),
       extraCards: [permanentCard()] });
   }
   function buildWeGroup(){
