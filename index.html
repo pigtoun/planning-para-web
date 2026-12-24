@@ -682,6 +682,7 @@
   .icon-pick button { font-size: 18px; background: var(--panel-2); border: 1.5px solid var(--line-strong); border-radius: 8px; padding: 4px 8px; cursor: pointer; }
   .icon-pick button.on { border-color: var(--amber); background: var(--amber-bg); }
   .people-pick { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+  .people-pick label.note-any { flex: 1 0 100%; font-weight: 700; }
   .people-pick label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; }
 </style>
 <script>
@@ -953,7 +954,23 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function isOnGarde(person, dateIso){ return GARDE_CODES.indexOf(state.entries[entryKey(person, dateIso)] || "") > -1; }
   function noteCovers(n, dateIso){ return dateIso >= n.date && dateIso <= (n.end || n.date); }
   function notesFor(person, dateIso){
-    return (state.notes || []).filter(function(n){ return n.people.indexOf(person) > -1 && noteCovers(n, dateIso); });
+    return (state.notes || []).filter(function(n){ return noteCovers(n, dateIso) && noteIsFor(n, person, dateIso); });
+  }
+  // annotation sans agent coché = « celui qui est de garde ce jour-là », peu importe lequel (suit la garde si elle change)
+  function noteIsFor(n, person, dateIso){
+    return n.people.length ? n.people.indexOf(person) > -1 : !!GARDE_W[state.entries[entryKey(person, dateIso)]];
+  }
+  function noteConcerns(n, person){   // au moins un jour de l'annotation
+    return n.people.length ? n.people.indexOf(person) > -1 : noteDates(n).some(function(d){ return noteIsFor(n, person, d); });
+  }
+  function noteGardeNames(dateIso){
+    return state.people.map(function(p){ return p.name; }).concat([PERM_NAME]).filter(function(x){ return GARDE_W[state.entries[entryKey(x, dateIso)]]; })
+      .map(function(x){ return x === PERM_NAME ? (state.permWho[dateIso] || PERM_NAME) : x; });
+  }
+  function noteWho(n){
+    if (n.people.length) return n.people.join(", ");
+    var l = []; noteDates(n).forEach(function(d){ noteGardeNames(d).forEach(function(x){ if (l.indexOf(x) < 0) l.push(x); }); });
+    return "De garde" + (l.length ? " : " + l.join(", ") : "");
   }
   // initiales d'un permanent : « Martin Dupont » -> « MD », « Leroy » -> « LER »
   function permInitials(name){
@@ -1020,6 +1037,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function noteMissing(n){
     if (!n.needGarde) return [];
     var dates = noteDates(n);
+    if (!n.people.length) return dates.some(function(d){ return !noteGardeNames(d).length; }) ? ["personne de garde"] : [];
     var known = state.people.map(function(p){ return p.name; }).concat([PERM_NAME]); // agent retiré : plus de rappel
     return n.people.filter(function(p){ return known.indexOf(p) > -1 && dates.some(function(dt){ return !isOnGarde(p, dt); }); });
   }
@@ -1882,7 +1900,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // Version de ce fichier (date de fabrication) : \u00e0 changer \u00e0 chaque nouvelle version livr\u00e9e.
   // Un PC qui ouvre une version plus r\u00e9cente que celle de la page t\u00e9l\u00e9phone la met \u00e0 jour tout seul ;
   // les t\u00e9l\u00e9phones voient alors \u00ab Nouvelle version \u2014 Mettre \u00e0 jour \u00bb.
-  var APP_BUILD = "2026-12-24T18:25:00Z";
+  var APP_BUILD = "2026-12-24T18:30:00Z";
   var WEBPUB = { st: "", msg: "", busy: false, t: 0 };
   function buildLabel(b){ try { var d = new Date(b); return d.toLocaleDateString("fr-FR") + " \u00e0 " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); } catch(e){ return b; } }
   function canAutoPublish(){
@@ -4616,7 +4634,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           }
         }
         if (hol) c.title = hol;
-        if (notesMonth.some(function(n){ return noteCovers(n, dIso) && (who === "__all" || n.people.indexOf(who) > -1); })){ var ni = el("span","ni"); ni.textContent = "•"; c.appendChild(ni); }
+        if (notesMonth.some(function(n){ return noteCovers(n, dIso) && (who === "__all" || noteIsFor(n, who, dIso)); })){ var ni = el("span","ni"); ni.textContent = "•"; c.appendChild(ni); }
         c.onclick = function(){ var t = document.getElementById("m-day-" + d); if (t){ t.scrollIntoView({behavior:"smooth", block:"center"}); t.classList.add("flash"); setTimeout(function(){ t.classList.remove("flash"); }, 1200); } };
         cal.appendChild(c);
       })(cd);
@@ -4683,7 +4701,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         row.appendChild(mid);
         var extra = [];
         if (hol2) extra.push("🎉 " + hol2);
-        notesMonth.forEach(function(n){ if (noteCovers(n, di) && (n.people.indexOf(who) > -1)) extra.push((n.icon || "📌") + " " + n.text); });
+        notesMonth.forEach(function(n){ if (noteCovers(n, di) && noteIsFor(n, who, di)) extra.push((n.icon || "📌") + " " + n.text); });
         if (extra.length){ var ex = el("div","m-extra"); ex.textContent = extra.join(" · "); row.appendChild(ex); }
         if (isPhoneEditCode() && who !== PERM_NAME){
           row.classList.add("m-editable");
@@ -4695,13 +4713,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
 
     // annotations du mois
-    var ns = who === "__all" ? notesMonth : notesMonth.filter(function(n){ return n.people.indexOf(who) > -1; });
+    var ns = who === "__all" ? notesMonth : notesMonth.filter(function(n){ return noteConcerns(n, who); });
     if (ns.length){
       var nb = el("div","m-card");
       var h = document.createElement("h3"); h.textContent = "📝 Annotations du mois"; nb.appendChild(h);
       ns.sort(function(a,b){ return a.date < b.date ? -1 : 1; }).forEach(function(n){
         var r = el("div","m-note");
-        r.textContent = (n.icon || "📌") + " " + frDate(n.date) + (n.end && n.end !== n.date ? " → " + frDate(n.end) : "") + " — " + n.text + " (" + n.people.join(", ") + ")";
+        r.textContent = (n.icon || "📌") + " " + frDate(n.date) + (n.end && n.end !== n.date ? " → " + frDate(n.end) : "") + " — " + n.text + " (" + noteWho(n) + ")";
         nb.appendChild(r);
       });
       w.appendChild(nb);
@@ -4993,7 +5011,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return '<td class="' + (x.we ? "we" : "") + '"' + (t > 1 ? ' style="color:#C0392B;outline:2px solid #C0392B;outline-offset:-3px"' : '') + '>' + (t ? fmt1(t) : "") + '</td>'; }).join("") + '<td></td></tr></table>';
     h += pxLegend();
     var notesM = (state.notes || []).filter(function(nt){ return nt.date <= M.days[M.dim - 1].iso && (nt.end || nt.date) >= M.days[0].iso; });
-    if (notesM.length) h += '<div class="nts"><b>Annotations :</b> ' + notesM.map(function(nt){ return escapeHtml((nt.icon ? nt.icon + " " : "") + nt.date.slice(8,10) + "/" + nt.date.slice(5,7) + (nt.end && nt.end !== nt.date ? "→" + nt.end.slice(8,10) + "/" + nt.end.slice(5,7) : "") + " " + nt.text + (nt.people && nt.people.length ? " (" + nt.people.join(", ") + ")" : "")); }).join(" · ") + '</div>';
+    if (notesM.length) h += '<div class="nts"><b>Annotations :</b> ' + notesM.map(function(nt){ return escapeHtml((nt.icon ? nt.icon + " " : "") + nt.date.slice(8,10) + "/" + nt.date.slice(5,7) + (nt.end && nt.end !== nt.date ? "→" + nt.end.slice(8,10) + "/" + nt.end.slice(5,7) : "") + " " + nt.text + " (" + noteWho(nt) + ")"); }).join(" · ") + '</div>';
     return h;
   }
   // page d'un agent : calendrier du mois
@@ -5008,7 +5026,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (col === 7){ h += '</tr><tr>'; col = 0; }
       var k = state.entries[entryKey(name, x.iso)] || "";
       if (k === "JN") eq += 1; else if (k === "J" || k === "N") eq += 0.5; else if (k === "P") nP++; else if (k === "RES") nR++; else if (k === "SF") nSF++; else if (k === "D") nD++;
-      var nts = (state.notes || []).filter(function(nt){ return noteCovers(nt, x.iso) && (!nt.people || !nt.people.length || nt.people.indexOf(name) > -1); });
+      var nts = (state.notes || []).filter(function(nt){ return noteCovers(nt, x.iso) && noteIsFor(nt, name, x.iso); });
       h += '<td class="' + (x.we ? "we" : "") + '"><span class="n">' + x.d + '</span>' + (x.hol ? '<span class="hl">' + escapeHtml(x.hol) + '</span>' : '')
         + (k && PX_COL[k] ? '<span class="b" style="background:' + PX_COL[k] + ';color:' + (PX_TXT[k] || "#fff") + '">' + escapeHtml(LAB[k] || k) + '</span>' : '')
         + nts.map(function(nt){ return '<span class="nt">' + escapeHtml((nt.icon ? nt.icon + " " : "") + nt.text) + '</span>'; }).join("") + '</td>';
@@ -5271,7 +5289,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var first = iso(my.y, my.m, 1), last = iso(my.y, my.m, daysInMonth(my.y, my.m));
     var list = (state.notes || []).filter(function(n){ return n.date <= last && (n.end || n.date) >= first; })
       .sort(function(a,b){ return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
-    if (sel.length) list = list.filter(function(n){ return n.people.some(function(p){ return sel.indexOf(p) > -1; }); });
+    if (sel.length) list = list.filter(function(n){ return sel.some(function(p){ return noteConcerns(n, p); }); });
     if (!list.length){
       var empty = el("div","notes-empty");
       empty.textContent = sel.length ? "Aucune annotation ce mois-ci pour ce ou ces agents." : "Aucune annotation ce mois-ci. Choisissez l'outil 📝 Annotation puis cliquez sur la case d'un agent, ou utilisez le bouton ci-dessus.";
@@ -5287,14 +5305,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var row = el("div","note-row");
       var ico = el("span","n-ico"); ico.textContent = n.icon || "📌";
       var dt = el("span","n-date"); dt.textContent = frDate(n.date) + (n.end && n.end !== n.date ? " → " + frDate(n.end) : "");
-      var who = el("span","n-who"); who.textContent = n.people.join(", ");
+      var who = el("span","n-who"); who.textContent = noteWho(n);
       var txt = el("span","n-txt"); txt.textContent = n.text;
       row.appendChild(ico); row.appendChild(dt); row.appendChild(who); row.appendChild(txt);
       var stCol = el("span","n-stcol");   // colonne toujours présente pour que les boutons restent alignés
       if (n.needGarde){
         var missing = noteMissing(n);
         var st = el("span","n-status " + (missing.length ? "alert" : "ok"));
-        st.textContent = missing.length ? ("⚠ à mettre de garde / réserve : " + missing.join(", ")) : "✔ de garde / réserve";
+        st.textContent = missing.length ? (n.people.length ? "⚠ à mettre de garde / réserve : " + missing.join(", ") : "⚠ personne de garde ce jour-là") : "✔ de garde / réserve";
         stCol.appendChild(st);
       }
       row.appendChild(stCol);
@@ -5346,7 +5364,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var b = document.createElement("button"); b.type = "button";
         var ic = document.createElement("span"); ic.textContent = n.icon || "📌";
         var tx = document.createElement("span"); tx.textContent = n.text;
-        var wh = el("span","ns-who"); wh.textContent = n.people.join(", ") + "  ✎";
+        var wh = el("span","ns-who"); wh.textContent = noteWho(n) + "  ✎";
         b.appendChild(ic); b.appendChild(tx); b.appendChild(wh);
         b.onclick = function(){ openNoteEditor(n, null, null); };
         box.appendChild(b);
@@ -5384,12 +5402,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var h3p = document.createElement("h3"); h3p.textContent = "Agent(s) concerné(s)"; modal.appendChild(h3p);
     var pp = el("div","people-pick");
     var boxes = [];
+    // aucun agent coché = celui qui est de garde ce jour-là, peu importe lequel
+    var anyLab = document.createElement("label"); anyLab.className = "note-any";
+    var anyCb = document.createElement("input"); anyCb.type = "checkbox";
+    function syncAny(){ anyCb.checked = !ne.people.length; }
+    anyCb.onchange = function(){ ne.people = []; boxes.forEach(function(b){ b.cb.checked = false; }); syncAny(); };
+    anyLab.appendChild(anyCb); anyLab.appendChild(document.createTextNode("🚒 Celui qui est de garde ce jour-là (peu importe qui)"));
+    pp.appendChild(anyLab); syncAny();
     state.people.concat([{name: PERM_NAME}]).forEach(function(p){
       var lab = document.createElement("label");
       var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = ne.people.indexOf(p.name) > -1;
       cb.onchange = function(){
         if (cb.checked){ if (ne.people.indexOf(p.name) === -1) ne.people.push(p.name); }
         else ne.people = ne.people.filter(function(x){ return x !== p.name; });
+        syncAny();
       };
       boxes.push({cb: cb, name: p.name});
       lab.appendChild(cb); lab.appendChild(document.createTextNode(p.name));
@@ -5401,6 +5427,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var keepPerm = ne.people.indexOf(PERM_NAME) > -1; // \u00ab Tout le monde \u00bb = tous les agents ; la case Permanent reste comme elle \u00e9tait
       ne.people = state.people.map(function(p){ return p.name; }).concat(keepPerm ? [PERM_NAME] : []);
       boxes.forEach(function(b){ if (b.name !== PERM_NAME) b.cb.checked = true; });
+      syncAny();
     };
     pp.appendChild(allBtn);
     modal.appendChild(pp);
@@ -5433,7 +5460,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var text = (ne.text || "").trim();
       if (!text){ showToast("Saisissez un texte.", true); return; }
       if (!ne.date){ showToast("Choisissez une date.", true); return; }
-      if (!ne.people.length){ showToast("Cochez au moins un agent.", true); return; }
       var end = ne.end && ne.end > ne.date ? ne.end : "";
       var obj = { id: ne.ref ? ne.ref.id : ("n" + Date.now().toString(36)), date: ne.date, end: end, text: text,
         icon: ne.icon, people: state.people.map(function(p){ return p.name; }).concat([PERM_NAME]).filter(function(nm){ return ne.people.indexOf(nm) > -1; }),
