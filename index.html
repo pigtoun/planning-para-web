@@ -457,6 +457,7 @@
   .gen-g.new { background: var(--coral); color: #fff; } .gen-g.new.res { background: #F4B3A6; color: #8A2A18; }
   .gen-key { display: flex; gap: 8px; margin: 8px 0 0; }
   .gen-warn { margin-top: 12px; padding: 10px 14px; border: 1px solid #E0A526; background: #FFF4D6; border-radius: 10px; font-size: 13px; }
+  .arch-row { align-items: center; } .arch-row .set-name { min-width: 130px; } .arch-info { flex: 1; color: var(--muted); font-size: 13px; }
   .gauge-reliq.obj.team { color: var(--muted); }
   .gauge-gap { font-size: 17px; font-weight: 800; line-height: 1.25; }
   .gauge-gap.same { color: #2E7D46; } .gauge-gap.more { color: #C8402B; } .gauge-gap.less { color: #2F6FD0; }
@@ -1101,6 +1102,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var pr = presenceFor(p, Y);
     return pr.late && pr.left ? "Pr\u00e9sent du " + arriveLabel(p) + " au " + leaveLabel(p) : pr.left ? "Quitte l'\u00e9quipe le " + leaveLabel(p) : "Arriv\u00e9(e) le " + arriveLabel(p);
   }
+  // ancien agent : caché dès le mois qui suit son départ (il reste visible dans les mois où il était là, et ses gardes comptent toujours)
+  function goneBefore(p, dateIso){ return !!(p.leave && p.leave < dateIso); }
+  function viewPeople(){ var my = monthYearFor(state.monthIndex), d1 = iso(my.y, my.m, 1); return state.people.filter(function(p){ return !goneBefore(p, d1); }); }
+  function isArchived(p){ return goneBefore(p, localIsoFromDate(new Date()).slice(0,8) + "01"); }   // selon la date du jour (paramètres, fêtes)
   function isAway(p, dateIso){ return !!((p.arrive && dateIso < p.arrive) || (p.leave && dateIso > p.leave)); }
   function sfRule(){
     var per = Math.max(1, parseInt(state.sfPer, 10) || 3), mn = parseInt(state.sfMinus, 10);
@@ -1292,7 +1297,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return "🔴 <b>" + (res ? "Le plus de réserves" : "Le plus sollicité") + "</b> : " + who(mx) + " &nbsp;—&nbsp; 🔵 <b>" + (res ? "Le moins de réserves" : "Le moins sollicité") + "</b> : " + who(mn) + " &nbsp;<i>par rapport à son objectif</i>";
   }
   function weRankLine(){
-    var o = weObjectives(), l = Object.keys(o.by).filter(function(n){ return o.by[n].present; }).map(function(n){ var b = o.by[n]; return { name: n, d: roundTo1(b.dev), t: fmt1(b.done) + " / obj. " + b.obj }; });
+    var o = weObjectives(), l = Object.keys(o.by).filter(function(n){ return o.by[n].present && viewPeople().some(function(p){ return p.name === n; }); }).map(function(n){ var b = o.by[n]; return { name: n, d: roundTo1(b.dev), t: fmt1(b.done) + " / obj. " + b.obj }; });
     if (!l.length) return "";
     var mx = Math.max.apply(null, l.map(function(a){ return a.d; })), mn = Math.min.apply(null, l.map(function(a){ return a.d; }));
     if (mx - mn <= 1) return "⚖︎ <b>Équilibré</b> : tout le monde est au même niveau par rapport à son objectif, à un jour près";
@@ -1335,7 +1340,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function allowedSimultaneous(dateIso, forceWeekend){
     var isWE = dateIso ? isWeekendOrHolidayDate(dateIso) : !!forceWeekend;
     var v = isWE ? state.quorumWeekend : state.quorumWeekday;
-    return (v !== undefined && v !== null && v > 0) ? v : (state.people.length <= 3 ? 1 : 2);
+    return (v !== undefined && v !== null && v > 0) ? v : ((dateIso ? state.people.filter(function(p){ return !goneBefore(p, dateIso); }) : viewPeople()).length <= 3 ? 1 : 2);
   }
   function permissionNamesForDate(dateIso, excludePerson){
     var names = [];
@@ -1991,7 +1996,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // Version de ce fichier (date de fabrication) : \u00e0 changer \u00e0 chaque nouvelle version livr\u00e9e.
   // Un PC qui ouvre une version plus r\u00e9cente que celle de la page t\u00e9l\u00e9phone la met \u00e0 jour tout seul ;
   // les t\u00e9l\u00e9phones voient alors \u00ab Nouvelle version \u2014 Mettre \u00e0 jour \u00bb.
-  var APP_BUILD = "2026-12-24T20:45:00Z";
+  var APP_BUILD = "2026-12-25T10:45:00Z";
   var WEBPUB = { st: "", msg: "", busy: false, t: 0 };
   function buildLabel(b){ try { var d = new Date(b); return d.toLocaleDateString("fr-FR") + " \u00e0 " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); } catch(e){ return b; } }
   function canAutoPublish(){
@@ -2640,7 +2645,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (cfg.body){ box.appendChild(cfg.body); }
     else {
       var gw = el("div","gauges");
-      state.people.forEach(function(p){ gw.appendChild(gaugeCard(p, cfg.mk)); });
+      viewPeople().forEach(function(p){ gw.appendChild(gaugeCard(p, cfg.mk)); });
       (cfg.extraCards || []).forEach(function(c){ gw.appendChild(c); });
       box.appendChild(gw);
     }
@@ -2747,7 +2752,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function buildPermGroup(){
     return metricGroup({ mk:"P", cls:"grp-p", title:"Permissions",
       hint:"Quota annuel par agent — cliquer sur le chiffre pour le modifier",
-      summary: rankLine(state.people.map(function(p){ return { name:p.name, count: countPermissionForYear(p.name) }; }), "j.",
+      summary: rankLine(viewPeople().map(function(p){ return { name:p.name, count: countPermissionForYear(p.name) }; }), "j.",
         { iconMax:"▲", max:"Le plus de jours posés", iconMin:"▼", min:"Le moins de jours posés" }) });
   }
 
@@ -2834,6 +2839,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       // agents au repos cette année (cycle)
       var anyFuture = future.noel || future.nouvelan;
       if (anyFuture && workers.length) people.forEach(function(n){
+        var gone = personByName(n); if (gone && goneBefore(gone, y + "-12-24")) return;
         if (!working(n)) auto["__rest|" + n + "|" + y] = "Repos aux fêtes cette année (cycle) : " + (lastRest[n] < minY ? "n'a pas encore eu de repos de fêtes" : "dernier repos en " + lastRest[n]) + ". Cliquer pour choisir autre chose.";
       });
       ["noel","nouvelan"].forEach(function(f){
@@ -2900,7 +2906,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var ht = document.createElement("th"); ht.className = "yr-start"; ht.innerHTML = '<div>Gardes</div><div class="hist-sub">Noël + Nouvel An</div>';
     hr.appendChild(ht);
     tbl.appendChild(hr);
-    state.people.forEach(function(p){
+    state.people.filter(function(p){ return !isArchived(p); }).forEach(function(p){
       var tr = document.createElement("tr");
       var tn = document.createElement("td"); tn.className = "rn-name"; tn.textContent = p.name; tr.appendChild(tn);
       var nbG = 0, nbPrev = 0;
@@ -3184,7 +3190,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     table.appendChild(numRow);
 
     // one row per person (+ ligne \u00ab Permanent \u00bb en dernier, sans aucun compteur)
-    state.people.concat([{name: PERM_NAME, permanent: true}]).forEach(function(person){
+    viewPeople().concat([{name: PERM_NAME, permanent: true}]).forEach(function(person){
       var tr = document.createElement("tr");
       if (person.permanent){
         tr.className = "perm-row";
@@ -3881,24 +3887,28 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       i.onchange = function(){ var v = parseInt(i.value,10); if (!isNaN(v) && v >= 0){ onSet(v); save(); } else i.value = val; };
       return i;
     }
-    function mvButtons(list, idx, label){
+    function mvButtons(list, idx, label, vis){
+      vis = vis || list.map(function(x, i){ return i; });   // positions affichées (sans les archivés)
+      var pos = vis.indexOf(idx);
       var w = el("span","mv-pair");
       [["▲",-1,"Monter"],["▼",1,"Descendre"]].forEach(function(d){
         var b = document.createElement("button"); b.type = "button"; b.className = "mv"; b.textContent = d[0];
         b.title = d[2] + " " + label + " d'une ligne";
-        b.disabled = (d[1] < 0 && idx === 0) || (d[1] > 0 && idx === list.length - 1);
-        b.onclick = function(){ var j = idx + d[1]; var tmp = list[idx]; list[idx] = list[j]; list[j] = tmp; save(); render(); };
+        b.disabled = (d[1] < 0 && pos === 0) || (d[1] > 0 && pos === vis.length - 1);
+        b.onclick = function(){ var j = vis[pos + d[1]]; var tmp = list[idx]; list[idx] = list[j]; list[j] = tmp; save(); render(); };
         w.appendChild(b);
       });
       return w;
     }
 
     // ===== Équipe : agents =====
-    sec("team", "Agents et quotas", "▲ ▼ change l'ordre des lignes dans le planning. Quotas annuels pour une année complète : permissions (jours), gardes (équivalent JN), réserves. Pour un agent qui arrive en cours d'année, mettez sa date d'arrivée, et s'il quitte l'équipe, son dernier jour (ne le retirez pas de la liste, sinon ses gardes ne comptent plus) : ses gardes, réserves et week-ends sont recalculées automatiquement au prorata (les permissions restent complètes).");
+    sec("team", "Agents et quotas", "▲ ▼ change l'ordre des lignes dans le planning. Quotas annuels pour une année complète : permissions (jours), gardes (équivalent JN), réserves. Pour un agent qui arrive en cours d'année, mettez sa date d'arrivée, et s'il quitte l'équipe, son dernier jour (ne le retirez pas avec ✕, sinon ses gardes ne comptent plus : il passe tout seul dans l'archive le mois suivant) : ses gardes, réserves et week-ends sont recalculées automatiquement au prorata (les permissions restent complètes).");
     gridHead("g-agents", ["Ordre", "Agent", "Arriv\u00e9e en " + state.startYear, "D\u00e9part (dernier jour)", "Permissions / an", "Reliquat " + (state.startYear - 1), "Gardes JN / an", "R\u00e9serves / an", ""]);
+    var visIdx = []; state.people.forEach(function(p, i){ if (!isArchived(p)) visIdx.push(i); });
     state.people.forEach(function(p, idx){
+      if (isArchived(p)) return;                                  // voir la carte Archive plus bas
       var row = el("div","set-grid g-agents");
-      row.appendChild(mvButtons(state.people, idx, p.name));
+      row.appendChild(mvButtons(state.people, idx, p.name, visIdx));
       var nm = el("span","set-name"); nm.textContent = p.name; row.appendChild(nm);
       (function(){
         var ai = document.createElement("input"); ai.type = "date";
@@ -3916,6 +3926,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           var after = Object.keys(state.entries).filter(function(k){ return k.indexOf(p.name + "|") === 0 && state.entries[k] && k.slice(-10) > p.leave; });
           if (after.length && confirm(p.name + " a encore " + after.length + " case(s) remplie(s) après son départ.\n\nOK = les effacer (les jours de garde redeviennent libres)\nAnnuler = les garder")) after.forEach(function(k){ delete state.entries[k]; });
           save(); render();
+          if (isArchived(p)) showToast(p.name + " est maintenant dans « Archive — anciens agents », plus bas");
         };
         row.appendChild(li);
       })();
@@ -3951,7 +3962,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (!name){ showToast("Entrez un nom.", true); return; }
       if (name.indexOf("|") > -1){ showToast("Le caractère | n'est pas autorisé dans un nom.", true); return; }
       if (name.toLowerCase() === PERM_NAME.toLowerCase()){ showToast("« " + PERM_NAME + " » est déjà la ligne fixe des permanents.", true); return; }
-      if (state.people.some(function(pp){ return pp.name.toLowerCase() === name.toLowerCase(); })){ showToast("Cet agent existe déjà.", true); return; }
+      var same = state.people.filter(function(pp){ return pp.name.toLowerCase() === name.toLowerCase(); })[0];
+      if (same){ showToast(isArchived(same) ? "Cet agent est dans l'archive : utilisez « Remettre dans l'équipe »." : "Cet agent existe déjà.", true); return; }
       state.people.push({name: name, quotaP:65, quotaGarde:120, quotaWE:60, quotaRes:20});
       save(); render();
     };
@@ -3960,6 +3972,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     box.appendChild(addRow);
 
     // ===== Équipe : permanents =====
+    var oldies = state.people.filter(isArchived);
+    if (oldies.length){
+      sec("team", "🗄 Archive — anciens agents", "Rangés ici automatiquement le mois qui suit leur départ. Ils n'apparaissent plus dans les nouveaux mois, mais restent visibles dans les mois où ils étaient là, et leurs gardes comptent toujours.");
+      oldies.forEach(function(p){
+        var r = el("div","modal-row arch-row"), n = el("span","set-name"), d = el("span","arch-info"), b = document.createElement("button");
+        n.textContent = p.name; d.textContent = (p.arrive ? "du " + arriveLabel(p) + " au " : "parti le ") + leaveLabel(p);
+        b.type = "button"; b.className = "btn"; b.textContent = "↩ Remettre dans l'équipe"; b.title = "Efface la date de départ";
+        b.onclick = function(){ if (!confirm("Remettre " + p.name + " dans l'équipe ?\nSa date de départ sera effacée.")) return; delete p.leave; permCache = {}; save(); render(); };
+        r.appendChild(n); r.appendChild(d); r.appendChild(b); box.appendChild(r);
+      });
+    }
+
     sec("team", "👥 Permanents", "Noms proposés dans la ligne « Permanent du jour » du planning (un nom par jour). Les permanents restent hors compteurs et quotas.");
     if (state.permNames.length) gridHead("g-perm", ["Ordre", "Nom", "Jours indiqués", ""]);
     state.permNames.forEach(function(n, idx){
@@ -4441,6 +4465,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var t = document.createElement("table"); t.className = "gen-tab gen-rules";
       var h = document.createElement("tr"); ["Agent","Maximum d'affilée","Repos minimum","Repos maximum","Réserve en plein repos","Repos autour des permissions"].forEach(function(x){ var th = document.createElement("th"); th.textContent = x; h.appendChild(th); }); t.appendChild(h);
       state.people.forEach(function(p){
+        if (isArchived(p)) return;
         var r = genRule(p), tr = document.createElement("tr"), n = document.createElement("td"); n.textContent = p.name; tr.appendChild(n);
         function cell(e, title){ var td = document.createElement("td"); e.title = p.name + " — " + title; td.appendChild(e); tr.appendChild(td); }
         function pick(vals, cur, key, title){
@@ -4701,7 +4726,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
     // choix de l'agent
     var who = state.mWho || "__all";
-    var names = state.people.map(function(p){ return p.name; });
+    var names = viewPeople().map(function(p){ return p.name; });
     // un seul bouton : le s\u00e9lecteur natif du t\u00e9l\u00e9phone s'ouvre au toucher
     if (who !== "__all" && who !== PERM_NAME && names.indexOf(who) < 0) who = "__all";
     var pickWrap = el("label","m-pick");
@@ -5343,7 +5368,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (kind === "PLAN"){
       var mlab = monthsList();
       MONTH_ORDER.forEach(function(mi){ var o = document.createElement("option"); o.value = mi; o.textContent = mlab[mi]; if (mi === state.exportMonth) o.selected = true; sel.appendChild(o); });
-      sel.onchange = function(){ state.exportMonth = parseInt(sel.value, 10); };
+      sel.onchange = function(){ state.exportMonth = parseInt(sel.value, 10); render(); };
     } else {
       [state.startYear - 1, state.startYear, state.startYear + 1].forEach(function(y){ var o = document.createElement("option"); o.value = y; o.textContent = y; if (y === state.exportYear) o.selected = true; sel.appendChild(o); });
       sel.onchange = function(){ state.exportYear = parseInt(sel.value, 10); };
@@ -5366,7 +5391,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     // agents
     var h3 = document.createElement("h3"); h3.textContent = "3. Quels agents ?"; modal.appendChild(h3);
     var pick = el("div","people-pick");
-    state.people.forEach(function(p){
+    function expPeople(){                                         // sans ceux partis avant la période choisie
+      var d1 = state.exportYear + "-01-01";
+      if (kind === "PLAN" && typeof state.exportMonth === "number" && state.exportMonth >= 0){ var em = monthYearFor(state.exportMonth); d1 = iso(em.y, em.m, 1); }
+      return state.people.filter(function(p){ return !goneBefore(p, d1); });
+    }
+    expPeople().forEach(function(p){
       var lab = document.createElement("label"); var cb = document.createElement("input"); cb.type = "checkbox";
       cb.checked = state.exportSel.indexOf(p.name) > -1;
       cb.onchange = function(){ var i = state.exportSel.indexOf(p.name); if (cb.checked && i < 0) state.exportSel.push(p.name); if (!cb.checked && i > -1) state.exportSel.splice(i,1); };
@@ -5396,7 +5426,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     cancel.onclick = function(){ state.exportOpen = false; render(); };
     var go = document.createElement("button"); go.className = "btn primary"; go.textContent = "⇧ Exporter";
     go.onclick = function(){
-      var names = state.people.map(function(p){ return p.name; }).filter(function(n){ return state.exportSel.indexOf(n) > -1; });
+      var names = expPeople().map(function(p){ return p.name; }).filter(function(n){ return state.exportSel.indexOf(n) > -1; });
       var fmt = state.exportFmt, one = state.exportOnePage !== false;
       if (kind === "PLAN"){
         var team = state.exportTeam !== false;
@@ -5446,7 +5476,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
     // filtre : cocher un ou plusieurs agents → seules leurs annotations restent affichées
     var sel = state.notesFilter || [];
-    var fNames = state.people.map(function(p){ return p.name; }).concat([PERM_NAME]);
+    var fNames = viewPeople().map(function(p){ return p.name; }).concat([PERM_NAME]);
     var fBar = el("div","notes-filter");
     var fLbl = el("span",""); fLbl.textContent = "Filtrer par agent :"; fBar.appendChild(fLbl);
     var allB = document.createElement("button"); allB.type = "button"; allB.textContent = "Tous";
@@ -5589,7 +5619,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     anyCb.onchange = function(){ ne.people = []; boxes.forEach(function(b){ b.cb.checked = false; }); syncAny(); };
     anyLab.appendChild(anyCb); anyLab.appendChild(document.createTextNode("🚒 Celui qui est de garde ce jour-là (peu importe qui)"));
     pp.appendChild(anyLab); syncAny();
-    state.people.concat([{name: PERM_NAME}]).forEach(function(p){
+    state.people.filter(function(p){ return ne.people.indexOf(p.name) > -1 || !goneBefore(p, ne.date || iso(monthYearFor(state.monthIndex).y, monthYearFor(state.monthIndex).m, 1)); }).concat([{name: PERM_NAME}]).forEach(function(p){
       var lab = document.createElement("label");
       var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = ne.people.indexOf(p.name) > -1;
       cb.onchange = function(){
@@ -5605,7 +5635,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     allBtn.textContent = "Tout le monde";
     allBtn.onclick = function(){
       var keepPerm = ne.people.indexOf(PERM_NAME) > -1; // \u00ab Tout le monde \u00bb = tous les agents ; la case Permanent reste comme elle \u00e9tait
-      ne.people = state.people.map(function(p){ return p.name; }).concat(keepPerm ? [PERM_NAME] : []);
+      ne.people = boxes.map(function(b){ return b.name; }).filter(function(x){ return x !== PERM_NAME; }).concat(keepPerm ? [PERM_NAME] : []);
       boxes.forEach(function(b){ if (b.name !== PERM_NAME) b.cb.checked = true; });
       syncAny();
     };
